@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>בונים מארז · יקב טוליפ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Assistant:wght@300;400;600;700&family=Merriweather:ital,wght@1,400;1,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+  </script>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="brand">
+      <span class="wordmark">TULIP</span>
+      <span class="brand-sub">בונים מארז</span>
+    </div>
+    <nav class="steps" id="steps" aria-label="שלבים">
+      <button data-step="intro"><i>1</i>תקציב וכמות</button>
+      <button data-step="suggest"><i>2</i>בוחרים מארז</button>
+      <button data-step="build"><i>3</i>התאמה ושליחה</button>
+    </nav>
+    <div class="top-budget" id="topBudget"></div>
+  </header>
+
+  <main class="layout" id="layout" data-step="intro">
+    <aside class="panel panel-start" id="panelStart"></aside>
+
+    <section class="stage-wrap" id="stageWrap">
+      <div class="stage" id="stage"></div>
+      <div class="stage-caption" id="stageCaption"></div>
+      <div class="tooltip" id="tooltip" hidden></div>
+      <div class="stage-tools" id="stageTools">
+        <button data-toggle="spin" title="סיבוב אוטומטי">סיבוב</button>
+        <button data-toggle="dims" class="on" title="הצגת מידות">מידות</button>
+      </div>
+      <div class="overlay" id="overlay" hidden></div>
+      <div class="loading" id="loading"><span></span>טוען את המרתף…</div>
+    </section>
+
+    <aside class="panel panel-end" id="panelEnd"></aside>
+  </main>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="js/engine.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

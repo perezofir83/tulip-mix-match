@@ -8,9 +8,10 @@
   "style": "white",
   "img": "white_tulip",
   "ml": 750.0,
-  "h": 32.0,
-  "w": 7.0,
-  "d": 7.0
+  "h": 32,
+  "w": 7,
+  "d": 7,
+  "sizeSource": "doc-2026-12"
  },
  {
   "id": "white_franc",
@@ -21,9 +22,10 @@
   "style": "white",
   "img": "white_franc",
   "ml": 750.0,
-  "h": 32.0,
-  "w": 7.0,
-  "d": 7.0,
+  "h": 32,
+  "w": 7,
+  "d": 7,
+  "sizeSource": "doc-2026-12",
   "realImg": true
  },
  {
@@ -35,9 +37,10 @@
   "style": "white",
   "img": "white_franc",
   "ml": 375.0,
-  "h": 24.0,
-  "w": 6.0,
-  "d": 6.0
+  "h": 24,
+  "w": 5.7,
+  "d": 5.7,
+  "sizeSource": "doc-2026-12"
  },
  {
   "id": "petite_sirah",
@@ -48,9 +51,10 @@
   "style": "red",
   "img": "petite_sirah",
   "ml": 750.0,
-  "h": 32.0,
-  "w": 7.0,
-  "d": 7.0,
+  "h": 32,
+  "w": 7,
+  "d": 7,
+  "sizeSource": "doc-2026-12",
   "realImg": true
  },
  {
@@ -62,9 +66,10 @@
   "style": "red",
   "img": "cabernet",
   "ml": 750.0,
-  "h": 32.0,
-  "w": 7.0,
-  "d": 7.0,
+  "h": 32,
+  "w": 7,
+  "d": 7,
+  "sizeSource": "doc-2026-12",
   "realImg": true
  },
  {
@@ -76,9 +81,10 @@
   "style": "red",
   "img": "cabernet",
   "ml": 375.0,
-  "h": 26.0,
-  "w": 6.0,
-  "d": 6.0
+  "h": 24,
+  "w": 5.7,
+  "d": 5.7,
+  "sizeSource": "doc-2026-12"
  },
  {
   "id": "orange",
@@ -89,9 +95,10 @@
   "style": "orange",
   "img": "orange",
   "ml": 750.0,
-  "h": 32.0,
-  "w": 7.0,
-  "d": 7.0
+  "h": 32,
+  "w": 7,
+  "d": 7,
+  "sizeSource": "doc-2026-12"
  },
  {
   "id": "espero_red",
@@ -102,9 +109,10 @@
   "style": "red",
   "img": "espero_red",
   "ml": 750.0,
-  "h": 32.0,
-  "w": 7.0,
-  "d": 7.0,
+  "h": 32,
+  "w": 7,
+  "d": 7,
+  "sizeSource": "doc-2026-12",
   "realImg": true
  },
  {
@@ -116,9 +124,10 @@
   "style": "white",
   "img": "espero_white",
   "ml": 750.0,
-  "h": 32.0,
-  "w": 7.0,
-  "d": 7.0,
+  "h": 32,
+  "w": 7,
+  "d": 7,
+  "sizeSource": "doc-2026-12",
   "realImg": true
  },
  {
@@ -130,9 +139,10 @@
   "style": "rose",
   "img": null,
   "ml": 750.0,
-  "h": 32.0,
-  "w": 7.0,
-  "d": 7.0,
+  "h": 32,
+  "w": 7,
+  "d": 7,
+  "sizeSource": "doc-2026-12",
   "realImg": true
  },
  {
@@ -144,9 +154,10 @@
   "style": "red",
   "img": "syrah_reserve",
   "ml": 750.0,
-  "h": 30.0,
+  "h": 30,
   "w": 8.5,
-  "d": 8.5
+  "d": 8.5,
+  "sizeSource": "doc-2026-12"
  },
  {
   "id": "franc_merlot_reserve",
@@ -157,9 +168,10 @@
   "style": "red",
   "img": "franc_merlot_reserve",
   "ml": 750.0,
-  "h": 30.0,
+  "h": 30,
   "w": 8.5,
   "d": 8.5,
+  "sizeSource": "doc-2026-12",
   "realImg": true
  },
  {
@@ -171,9 +183,10 @@
   "style": "white",
   "img": "net_sb",
   "ml": 750.0,
-  "h": 30.0,
+  "h": 30,
   "w": 8.5,
-  "d": 8.5
+  "d": 8.5,
+  "sizeSource": "doc-2026-12"
  },
  {
   "id": "unfold_red",
@@ -223,9 +236,10 @@
   "style": "red",
   "img": "black_tulip",
   "ml": 750.0,
-  "h": 31.0,
+  "h": 31,
   "w": 7.5,
-  "d": 7.5
+  "d": 7.5,
+  "sizeSource": "doc-2026-12"
  },
  {
   "id": "gin",
@@ -250,9 +264,10 @@
   "style": "white",
   "img": "mare_white",
   "ml": 750.0,
-  "h": 30.0,
-  "w": 8.0,
-  "d": 8.0
+  "h": 29,
+  "w": 7.5,
+  "d": 7.5,
+  "sizeSource": "doc-2026-12"
  },
  {
   "id": "mare_pink",
@@ -263,9 +278,10 @@
   "style": "rose",
   "img": "mare_pink",
   "ml": 750.0,
-  "h": 30.0,
-  "w": 8.0,
-  "d": 8.0
+  "h": 29,
+  "w": 7.5,
+  "d": 7.5,
+  "sizeSource": "doc-2026-12"
  },
  {
   "id": "mare_red",
@@ -276,9 +292,10 @@
   "style": "red",
   "img": "mare_red",
   "ml": 750.0,
-  "h": 30.0,
-  "w": 8.0,
-  "d": 8.0,
+  "h": 29,
+  "w": 7.5,
+  "d": 7.5,
+  "sizeSource": "doc-2026-12",
   "realImg": true
  },
  {
@@ -290,9 +307,10 @@
   "style": "red",
   "img": "mare_nostrum",
   "ml": 750.0,
-  "h": 30.0,
-  "w": 8.0,
-  "d": 8.0
+  "h": 29,
+  "w": 7.5,
+  "d": 7.5,
+  "sizeSource": "doc-2026-12"
  },
  {
   "id": "pg_colombard",
@@ -342,14 +360,15 @@
   "style": "bag",
   "slots": [
    [
-    8.7,
-    7.5
+    9.0,
+    7.8
    ]
   ],
   "note": "",
-  "h": 39.0,
-  "w": 8.7,
-  "d": 7.5
+  "h": 39.5,
+  "w": 9,
+  "d": 7.8,
+  "sizeSource": "doc-2026-12"
  },
  {
   "id": "bag_double",
@@ -382,14 +401,15 @@
   "style": "box",
   "slots": [
    [
-    8.5,
-    7.5
+    8.0,
+    8
    ]
   ],
   "note": "",
-  "h": 31.5,
-  "w": 8.5,
-  "d": 7.5,
+  "h": 32,
+  "w": 8,
+  "d": 8,
+  "sizeSource": "doc-2026-12",
   "realImg": true
  },
  {
@@ -401,18 +421,19 @@
   "style": "box",
   "slots": [
    [
-    8.9,
-    8.5
+    9.0,
+    9
    ],
    [
-    8.9,
-    8.5
+    9.0,
+    9
    ]
   ],
   "note": "",
-  "h": 32.5,
-  "w": 17.8,
-  "d": 8.5,
+  "h": 33,
+  "w": 18,
+  "d": 9,
+  "sizeSource": "doc-2026-12",
   "realImg": true
  },
  {
@@ -424,22 +445,23 @@
   "style": "box",
   "slots": [
    [
-    9.5,
-    9
+    9.83,
+    9.5
    ],
    [
-    9.5,
-    9
+    9.83,
+    9.5
    ],
    [
-    9.5,
-    9
+    9.83,
+    9.5
    ]
   ],
   "note": "פנים המארז מחולק ל-3 תאים ברוחב 9.5 ס\"מ כל אחד",
-  "h": 32.5,
-  "w": 29.0,
-  "d": 9.0,
+  "h": 32,
+  "w": 29.5,
+  "d": 9.5,
+  "sizeSource": "doc-2026-12",
   "realImg": true
  },
  {
@@ -478,14 +500,15 @@
   "style": "box",
   "slots": [
    [
-    8.5,
-    8.5
+    9.0,
+    9
    ]
   ],
   "note": "",
-  "h": 29.0,
-  "w": 8.5,
-  "d": 8.5,
+  "h": 34,
+  "w": 9,
+  "d": 9,
+  "sizeSource": "doc-2026-12",
   "realImg": true
  },
  {
@@ -497,18 +520,19 @@
   "style": "box",
   "slots": [
    [
-    8.75,
-    8.9
+    9.0,
+    9
    ],
    [
-    8.75,
-    8.9
+    9.0,
+    9
    ]
   ],
   "note": "",
-  "h": 29.5,
-  "w": 17.5,
-  "d": 8.9,
+  "h": 34,
+  "w": 18,
+  "d": 9,
+  "sizeSource": "doc-2026-12",
   "realImg": true
  },
  {

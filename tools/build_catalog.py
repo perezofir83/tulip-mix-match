@@ -127,6 +127,25 @@ ADDONS = {
 }
 
 
+# Measured sizes from Tulip's document "מידות מארזים ותוויות" (3.12.2026). They win over the sheet.
+# Wine series: (height, base diameter). Boxes: (height, width, depth).
+SERIES = {
+    "tulip": (32, 7), "espero": (32, 7), "reserve": (30, 8.5), "black": (31, 7.5),
+    "small": (24, 5.7), "maia": (29, 7.5), "nostrum": (29, 7.5),
+}
+WINE_SERIES = {
+    "white_tulip": "tulip", "white_franc": "tulip", "petite_sirah": "tulip", "cabernet": "tulip", "orange": "tulip",
+    "espero_red": "espero", "espero_white": "espero", "espero_rose": "espero",
+    "syrah_reserve": "reserve", "franc_merlot_reserve": "reserve", "net_sb": "reserve",
+    "black_tulip": "black", "white_franc_375": "small", "cabernet_375": "small",
+    "mare_white": "maia", "mare_pink": "maia", "mare_red": "maia", "mare_nostrum": "nostrum",
+}
+BOX_SIZES = {
+    "tulip_single": (32, 8, 8), "tulip_double": (33, 18, 9), "tulip_triple": (32, 29.5, 9.5),
+    "maia_single": (34, 9, 9), "maia_double": (34, 18, 9), "bag_single": (39.5, 9, 7.8),
+}
+
+
 def read_tab(tab):
     out = subprocess.run(
         ["gws", "sheets", "spreadsheets", "values", "get", "--params",
@@ -176,6 +195,17 @@ def main():
                         "h": num(r[3]), "w": num(r[4]), "d": num(r[5])})
         p = num(r[6])
         prices[iid] = {"max": p, "min": p}
+
+    for c in catalog:
+        if c["kind"] == "wine" and c["id"] in WINE_SERIES:
+            h, dia = SERIES[WINE_SERIES[c["id"]]]
+            c.update(h=h, w=dia, d=dia, sizeSource="doc-2026-12")
+        if c["kind"] == "box" and c["id"] in BOX_SIZES:
+            h, w, d = BOX_SIZES[c["id"]]
+            c.update(h=h, w=w, d=d, sizeSource="doc-2026-12")
+            if c.get("slots"):
+                n = len(c["slots"])
+                c["slots"] = [[round(w / n, 2), d] for _ in range(n)]
 
     ids = {c["id"] for c in catalog}
     for pid, pname, box, items, photo in PACKAGES:

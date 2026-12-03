@@ -9,6 +9,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Assistant:wght@300;400;600;700&family=Merriweather:ital,wght@1,400;1,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css">
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+  </script>
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -30,9 +36,16 @@
     <aside class="panel panel-start" id="panelStart"></aside>
 
     <section class="stage-wrap" id="stageWrap">
-      <div class="stage" id="stage"></div>
+      <div class="stage" id="stage"><div id="stage3d" class="layer"></div><div id="stagePhoto" class="layer"></div></div>
       <div class="stage-caption" id="stageCaption"></div>
       <div class="tooltip" id="tooltip" hidden></div>
+      <div class="stage-tools" id="stageTools">
+        <button data-view="photo" title="הצילום המקורי מהקטלוג">צילום מהקטלוג</button>
+        <button data-view="3d" title="תצוגה בתלת־ממד">תלת־ממד</button>
+        <span class="sep"></span>
+        <button data-toggle="spin" title="סיבוב אוטומטי">סיבוב</button>
+        <button data-toggle="dims" class="on" title="הצגת מידות">מידות</button>
+      </div>
       <div class="overlay" id="overlay" hidden></div>
       <div class="loading" id="loading"><span></span>טוען…</div>
     </section>

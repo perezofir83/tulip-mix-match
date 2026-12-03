@@ -109,6 +109,12 @@ export class Stage {
 
   setCutaway(on) { this.cutaway = on; if (this.box) { const items = this._lastPlacements; this.setBox(this.box); if (items) this.setItems(items, false); } }
   setDims(on) { this.showDims = on; if (this.dims) this.dims.visible = on; }
+  // Catalog-style row: the box stands at x = offset, the items stand next to it.
+  setRow(boxOffset, rowWidth) {
+    this.rowWidth = rowWidth;
+    if (this.boxGroup) this.boxGroup.position.x = boxOffset;
+    if (this.dims) this.dims.position.x = boxOffset;
+  }
 
   /* ---- items ----
    * placements: [{key, id, x, z, rotY, lying, fh}] from Engine.pack */
@@ -169,12 +175,12 @@ export class Stage {
   /* ---- camera ---- */
   frame(view = 'hero', instant = false) {
     if (!this.box) return;
-    const b = this.box, span = Math.max(b.w, b.d, b.h);
+    const b = this.box, span = Math.max(this.rowWidth ? this.rowWidth * 0.85 : 0, b.w, b.d, b.h * 1.15);
     const dist = (span * 2.0 + 24) * Math.max(1, 1.55 / this.camera.aspect);
     const target = new THREE.Vector3(0, Math.min(b.h, 30) * 0.42, 0);
     const views = {
       hero: new THREE.Vector3(-dist * 0.42, dist * 0.55, dist * 0.82),
-      front: new THREE.Vector3(0, dist * 0.22, dist),
+      front: new THREE.Vector3(-dist * 0.18, dist * 0.3, dist),
       top: new THREE.Vector3(0.01, dist * 1.08, 0.6),
       side: new THREE.Vector3(dist * 0.95, dist * 0.28, dist * 0.2),
     };

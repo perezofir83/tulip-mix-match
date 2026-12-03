@@ -1,3 +1,5 @@
+import { Stage } from './scene.js';
+import { setProfiles, preloadTextures } from './models.js';
 import { api } from './api.js';
 
 const Engine = window.Engine;
@@ -12,11 +14,11 @@ const STORE = 'tulip-mm-v3';
 
 const state = Object.assign({
   step: 'intro', sub: 'edit', budget: 150, qty: 50, boxId: 'tulip_double', items: [], pkgId: null, label: '',
-  tab: 'wines', filter: 'all', visited: ['intro'], contact: {}, boxOpen: false, tried: false,
+  tab: 'wines', filter: 'all', visited: ['intro'], contact: {}, boxOpen: false, tried: false, view: 'photo',
 }, JSON.parse(localStorage.getItem(STORE) || '{}'));
 if (state.step === 'done' || !STEPS.includes(state.step)) state.step = 'intro';
 
-let catalog = [], byId = {}, boxes = [];
+let catalog = [], byId = {}, boxes = [], stage = null;
 let evalRes = null, evalPending = false, evalSeq = 0;
 let suggestions = null, suggestFor = '';
 let quoteRes = null, editingBudget = false;
@@ -38,8 +40,17 @@ function tileImg(it, cls = 'thumb') {
 
 /* ================================================================== boot */
 async function boot() {
-  catalog = await fetch('data/catalog.json').then((r) => r.json());
+  const [cat, prof] = await Promise.all([
+    fetch('data/catalog.json').then((r) => r.json()),
+    fetch('data/profiles.json').then((r) => r.json()),
+    Promise.race([Promise.all([document.fonts.load('500 40px "Frank Ruhl Libre"'), document.fonts.load('italic 700 40px "Merriweather"')]),
+      new Promise((r) => setTimeout(r, 1500))]),
+  ]);
+  catalog = cat; setProfiles(prof);
   byId = Engine.byId(catalog);
+  await preloadTextures(catalog.filter((i) => i.img).map((i) => i.img).concat(['maia_oil']));
+  stage = new Stage($('#stage3d'), { byId, onHover: hover, onPick: () => {} });
+  window.__mm = { stage, state, byId };
   boxes = Engine.realBoxes(catalog);
   if (!byId[state.boxId] || !boxes.includes(byId[state.boxId])) state.boxId = 'tulip_double';
   bindChrome();
@@ -74,6 +85,49 @@ function bindChrome() {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     go(b.dataset.step);
   });
+  $('#stageTools').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.view) { state.view = b.dataset.view; save(); renderStage(); return; }
+    b.classList.toggle('on');
+    if (b.dataset.toggle === 'spin') stage.setAutoRotate(b.classList.contains('on'));
+    if (b.dataset.toggle === 'dims') stage.setDims(b.classList.contains('on'));
+  });
+}
+
+function hover(data, e) {
+  const t = $('#tooltip');
+  if (!data || state.step !== 'build' || state.view !== '3d') { t.hidden = true; return; }
+  const it = byId[data.itemId];
+  t.innerHTML = `${esc(it.name)}<small>${sizeLine(it)}</small>`;
+  t.style.left = e.clientX + 'px'; t.style.top = e.clientY + 'px';
+  t.hidden = false;
+}
+
+/* 3D: the box stands, the items stand next to it, like the catalog photos */
+let lastBox3d = null;
+function show3d(animate) {
+  const box = byId[state.boxId];
+  const items = state.items.map((id) => byId[id]);
+  const gap = 2.2;
+  const seen = {};
+  let x = 0;
+  const list = items.map((it) => {
+    seen[it.id] = (seen[it.id] || 0) + 1;
+    const w = Math.max(it.w, it.d);
+    const p = { key: it.id + '#' + seen[it.id], id: it.id, x: x - w / 2, z: box.d / 2 - Math.max(it.w, it.d) / 2 + 4, rotY: 0, lying: false, fh: it.h };
+    x -= w + gap;
+    return p;
+  });
+  const rowW = box.w + (items.length ? gap * 2 : 0) + (-x);
+  // the box sits to the right of the items (RTL: start side); centre the whole row
+  const boxX = box.w / 2 + gap;
+  const shift = (boxX + box.w / 2 + x) / 2;
+  list.forEach((p) => (p.x -= shift));
+  const newBox = lastBox3d !== box.id;
+  if (newBox) { stage.cutaway = false; stage.setBox(box); lastBox3d = box.id; }
+  stage.setRow(boxX - shift, rowW);
+  stage.setItems(list, animate && !newBox);
+  stage.frame('front', newBox || !animate);
 }
 
 function renderTopBudget() {
@@ -88,39 +142,35 @@ function sameAsPackage() {
   return p.items.slice().sort().join() === state.items.slice().sort().join();
 }
 
-function renderStage() {
-  const st = $('#stage');
-  if (state.step === 'intro' || state.step === 'done') {
-    st.innerHTML = `<img class="scene" src="img/pkg/00_cover_mailer_fun_begins.jpg" alt="מארז שי של טוליפ">`;
+function renderStage(animate = false) {
+  const ph = $('#stagePhoto'), tools = $('#stageTools');
+  const pkg = state.pkgId && byId[state.pkgId];
+  const unchanged = sameAsPackage();
+  if (state.step === 'intro' || state.step === 'done' || state.step === 'suggest') {
+    ph.innerHTML = state.step === 'suggest' ? '' : `<img class="scene" src="img/pkg/00_cover_mailer_fun_begins.jpg" alt="מארז שי של טוליפ">`;
+    ph.hidden = false; $('#stage3d').hidden = true; tools.hidden = true;
     $('#stageCaption').innerHTML = '';
     return;
   }
-  if (state.step === 'suggest') { st.innerHTML = ''; $('#stageCaption').innerHTML = ''; return; }
+  tools.hidden = false;
+  const photoBtn = tools.querySelector('[data-view="photo"]');
+  photoBtn.disabled = !pkg;
+  photoBtn.textContent = unchanged ? 'צילום מהקטלוג' : 'צילום המארז המקורי';
+  if (state.view === 'photo' && !pkg) state.view = '3d';
+  tools.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === state.view));
+  tools.querySelectorAll('[data-toggle]').forEach((b) => (b.hidden = state.view !== '3d'));
   const box = byId[state.boxId];
-  if (sameAsPackage()) {
-    const p = byId[state.pkgId];
-    st.innerHTML = `<img class="scene" src="img/pkg/${p.photo}.jpg" alt="${esc(p.name)}">`;
-    $('#stageCaption').innerHTML = `<div class="cap"><h2>${esc(p.name)}</h2><div class="dimtag">צילום אמיתי של המארז מהקטלוג</div></div>`;
+  if (state.view === 'photo') {
+    ph.innerHTML = `<img class="scene" src="img/pkg/${pkg.photo}.jpg" alt="${esc(pkg.name)}">`;
+    ph.hidden = false; $('#stage3d').hidden = true; stage.setAutoRotate(false);
+    $('#stageCaption').innerHTML = `<div class="cap"><h2>${esc(pkg.name)}</h2><div class="dimtag">${unchanged ? 'צילום אמיתי של המארז מהקטלוג' : 'הצילום של המארז המקורי, לפני השינויים שלכם'}</div></div>`;
     return;
   }
-  // the customer's box: real photo of the packaging + real photo of each item, side by side, at real height
-  const items = state.items.map((id) => byId[id]);
-  const tallest = Math.max(box.h, ...items.map((i) => i.h), 30);
-  const unit = 100 / tallest; // % of the shelf height per cm
-  const tiles = items.map((it) => {
-    const src = photo(it, true);
-    const h = Math.max(it.h * unit, 9);
-    return src ? `<figure class="pi" style="--h:${h}%"><img src="${src}" alt="${esc(it.name)}"></figure>`
-      : `<figure class="pi nophoto" style="--h:${h}%"><span>${esc(it.name)}</span></figure>`;
-  }).join('');
-  st.innerHTML = `
-    <div class="shelf">
-      <figure class="pi box" style="--h:${box.h * unit}%"><img src="${photo(box)}" alt="${esc(box.name)}"></figure>
-      ${tiles || '<p class="shelf-empty">הארגז ריק. הוסיפו פריטים מהרשימה.</p>'}
-    </div>`;
-  fitShelf();
-  $('#stageCaption').innerHTML = `<div class="cap"><h2>המארז שלכם</h2>
-    <div class="dimtag">צילומים אמיתיים של כל פריט, בגובה יחסי. המארז עצמו עוד לא צולם.</div></div>`;
+  ph.hidden = true; $('#stage3d').hidden = false;
+  stage.resize();
+  show3d(animate);
+  $('#stageCaption').innerHTML = `<div class="cap"><h2>${unchanged && pkg ? esc(pkg.name) : 'המארז שלכם'}</h2>
+    <div class="dimtag">${esc(box.name)} · ${fmt(box.w)} × ${fmt(box.d)} × ${fmt(box.h)} ס"מ · גררו כדי לסובב</div></div>`;
 }
 
 // keep every photo on the shelf: shrink the whole row when it is wider than the stage
@@ -222,8 +272,9 @@ async function renderSuggest() {
   ov.onclick = (e) => {
     if (e.target.id === 'raise') { go('intro'); return; }
     const c = e.target.closest('.card'); if (!c || c.classList.contains('ghost-card')) return;
-    if (c.id === 'blank') { state.items = []; state.pkgId = null; state.boxOpen = true; }
-    else { const s = suggestions[+c.dataset.i]; state.pkgId = s.packageId; state.boxId = s.boxId; state.items = s.items.slice(); state.boxOpen = false; }
+    if (c.id === 'blank') { state.items = []; state.pkgId = null; state.boxOpen = true; state.view = '3d'; }
+    else { const s = suggestions[+c.dataset.i]; state.pkgId = s.packageId; state.boxId = s.boxId; state.items = s.items.slice(); state.boxOpen = false; state.view = 'photo'; }
+    lastBox3d = null;
     state.tab = 'wines'; state.sub = 'edit'; state.tried = false; quoteRes = null; evalRes = null;
     go('build');
   };
@@ -401,8 +452,11 @@ function removeAt(idx) {
 
 function changed() {
   quoteRes = null;
+  if (!sameAsPackage()) state.view = '3d';
   save();
-  renderBuild();
+  renderCatalog();
+  if (state.sub === 'form') renderForm(); else renderSummary();
+  renderStage(true);
   refreshEval();
 }
 

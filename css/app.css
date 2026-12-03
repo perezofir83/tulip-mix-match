@@ -117,7 +117,7 @@ h3 { font-size: 18px; }
 .stage-tools button:hover { color: var(--ink); background: rgba(178, 149, 91, .12); }
 .stage-tools button.on { color: var(--ink); box-shadow: inset 0 -1px 0 var(--tan); }
 .stage-tools .sep { width: 1px; height: 18px; background: var(--line-strong); margin: 0 6px; }
-.layout[data-step="intro"] .stage-tools, .layout[data-step="suggest"] .stage-tools { display: none; }
+
 
 .tooltip { position: fixed; z-index: 30; pointer-events: none; background: var(--ink); color: var(--paper); padding: 6px 10px; font-size: 13px; transform: translate(-50%, -130%); white-space: nowrap; }
 .tooltip small { display: block; color: var(--cream); opacity: .8; font-size: 11px; }
@@ -351,3 +351,8 @@ textarea.input { resize: vertical; min-height: 84px; border: 1px solid var(--lin
 .boxcard img { object-fit: contain; background: #e6e1d8; }
 .boxbar img { object-fit: contain; background: #e6e1d8; }
 .card .shot { aspect-ratio: 16 / 9; object-fit: cover; }
+
+/* ---------- v4: catalog photo + 3D ---------- */
+.stage .layer { position: absolute; inset: 0; }
+.layout[data-step="build"] .stage-wrap { background: radial-gradient(120% 90% at 50% 38%, #fdfbf6 0%, #f3eee3 46%, #e3dbca 100%); }
+.stage-tools button:disabled { opacity: .35; cursor: default; }

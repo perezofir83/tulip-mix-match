@@ -67,15 +67,37 @@ BOX_DISPLAY = {
     "מארז שלישיה טוליפ": "מארז שלישייה טוליפ",
 }
 
-# Large open boxes. They are NOT in the gift-box sheet: they come from the Feb 2026 giftbox_ai
-# prototype and are still unconfirmed. Their prices live only in private/extra_prices.json
-# (and in the Apps Script property EXTRA_ITEMS).
-EXTRA_BOXES = [
-    {"id": "crate_m", "name": "ארגז עץ פתוח", "brand": "general", "style": "crate",
-     "h": 12, "w": 35, "d": 28, "unconfirmed": True},
-    {"id": "basket_l", "name": "סלסלת בד גדולה", "brand": "general", "style": "basket",
-     "h": 15, "w": 40, "d": 30, "unconfirmed": True},
+# The 17 boxes of the Rosh Hashana 2026 B2B catalog (wiki: products/gift_boxes/catalog_rosh_hashana_2026_b2b.md).
+# They are the real, photographed boxes. The engine uses them as the capacity of each box type.
+PACKAGES = [
+    ("pkg01", "Festive Mood", "tulip_small", ["white_franc_375", "jar_honey", "choc_hazelnut"], "01_festive_mood"),
+    ("pkg02", "One For Luck", "tulip_single", ["cabernet", "choc_bar"], "02_one_for_luck"),
+    ("pkg03", "The Classic", "tulip_double", ["white_tulip", "cabernet"], "03_the_classic"),
+    ("pkg04", "Pure Delight", "tulip_double", ["white_franc", "bouquet", "jar_honey"], "04_pure_delight"),
+    ("pkg05", "Holiday Goodies", "tulip_double", ["espero_red", "choc_hazelnut", "choc_dark_salt"], "05_holiday_goodies"),
+    ("pkg06", "Holiday Spirit", "tulip_double", ["petite_sirah", "maia_oil_250", "choc_hazelnut", "jar_honey"], "06_holiday_spirit"),
+    ("pkg07", "Northern Flavors", "tulip_double", ["espero_red", "jar_honey", "maia_oil_750"], "07_northern_flavors"),
+    ("pkg08", "המארז החברתי", "tulip_double", ["cabernet", "maia_oil_750", "coasters", "hamsa"], "08_hamaraz_hachevrati"),
+    ("pkg09", "Gin Time", "tulip_triple", ["gin", "tumbler_plain", "tumbler_plain", "tonic", "tonic"], "09_gin_time"),
+    ("pkg10", "Kitchen Aid", "tulip_double", ["cabernet", "maia_oil_750", "jar_spices", "spoons"], "10_kitchen_aid"),
+    ("pkg11", "Trio of Hope", "tulip_triple", ["espero_red", "espero_white", "espero_rose"], "11_trio_of_hope"),
+    ("pkg12", "Sip of Serenity", "tulip_triple", ["franc_merlot_reserve", "bouquet", "maia_oil_750", "jar_honey"], "12_sip_of_serenity"),
+    ("pkg13", "All You Need", "tulip_triple", ["espero_white", "grinder", "jar_spices", "jar_spices", "maia_oil_250", "spoons"], "13_all_you_need"),
+    ("pkg14", "Culinary Trio", "maia_double", ["mare_pink", "maia_oil_250", "jar_spices"], "14_culinary_trio"),
+    ("pkg15", "Red Red Wine", "maia_double", ["mare_red", "tumbler_maia", "tumbler_maia", "jar_honey"], "15_red_red_wine"),
+    ("pkg16", "Maia's Flag", "maia_single", ["mare_nostrum"], "16_maias_flag"),
+    ("pkg17", "Power Couple", "maia_double", ["mare_red", "mare_white"], "17_power_couple"),
 ]
+
+# Customer-facing names of the real packaging (from the catalog photos).
+BOX_REAL_NAMES = {
+    "tulip_small": "קופסת קרטון חומה",
+    "tulip_single": "קופסה בודדת גבוהה",
+    "tulip_double": "קופסת נשיאה עם ידית",
+    "tulip_triple": "קופסה לבנה גדולה",
+    "maia_single": "קופסה בודדת גבוהה של מאיה",
+    "maia_double": "קופסת נשיאה של מאיה",
+}
 
 ADDONS = {
     "אחינועם כד שמן זית זכוכית 500 מ\"ל": ("oil_jug_500", "jug", None, "שמן זית אחינועם 500 מ\"ל"),
@@ -138,15 +160,11 @@ def main():
         if name not in BOXES:
             unknown.append(("מארזים", name)); continue
         iid, brand, style, slots = BOXES[name]
-        catalog.append({"id": iid, "kind": "box", "name": BOX_DISPLAY.get(name, name), "sheetName": name,
+        catalog.append({"id": iid, "kind": "box", "name": BOX_REAL_NAMES.get(iid, BOX_DISPLAY.get(name, name)), "sheetName": name,
                         "brand": brand, "style": style, "slots": slots, "note": r[8].strip(),
                         "h": num(r[3]), "w": num(r[4]), "d": num(r[5])})
         prices[iid] = {"max": num(r[6]), "min": num(r[7]) or num(r[6])}
 
-    extra_prices = json.loads((ROOT / "private/extra_prices.json").read_text())
-    for b in EXTRA_BOXES:
-        prices[b["id"]] = extra_prices[b["id"]]
-        catalog.append({**b, "kind": "box", "slots": None, "sheetName": None})
 
     for r in read_tab("מוצרים נלווים"):
         name = r[0].strip()
@@ -158,6 +176,16 @@ def main():
                         "h": num(r[3]), "w": num(r[4]), "d": num(r[5])})
         p = num(r[6])
         prices[iid] = {"max": p, "min": p}
+
+    ids = {c["id"] for c in catalog}
+    for pid, pname, box, items, photo in PACKAGES:
+        missing = [i for i in items + [box] if i not in ids]
+        if missing:
+            unknown.append(("package " + pid, missing)); continue
+        catalog.append({"id": pid, "kind": "package", "name": pname, "boxId": box, "items": items, "photo": photo})
+    for c in catalog:
+        if (ROOT / f"img/real/{c['id'] if c['kind'] != 'box' else 'box_' + c['id']}.jpg").exists():
+            c["realImg"] = True
 
     (ROOT / "data").mkdir(exist_ok=True)
     (ROOT / "private").mkdir(exist_ok=True)

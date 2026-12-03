@@ -1,5 +1,3 @@
-import { Stage } from './scene.js';
-import { setProfiles, preloadTextures } from './models.js';
 import { api } from './api.js';
 
 const Engine = window.Engine;
@@ -10,69 +8,47 @@ const fmt = (n) => Math.round(n * 10) / 10;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const STEPS = ['intro', 'suggest', 'build', 'done'];
-const STORE = 'tulip-mm-v2';
+const STORE = 'tulip-mm-v3';
 
 const state = Object.assign({
-  step: 'intro', sub: 'edit', budget: 150, qty: 50, boxId: 'crate_m', items: [], label: '',
+  step: 'intro', sub: 'edit', budget: 150, qty: 50, boxId: 'tulip_double', items: [], pkgId: null, label: '',
   tab: 'wines', filter: 'all', visited: ['intro'], contact: {}, boxOpen: false, tried: false,
 }, JSON.parse(localStorage.getItem(STORE) || '{}'));
 if (state.step === 'done' || !STEPS.includes(state.step)) state.step = 'intro';
 
-let catalog = [], byId = {}, stage, snap;
-const thumbs = {};
+let catalog = [], byId = {}, boxes = [];
 let evalRes = null, evalPending = false, evalSeq = 0;
 let suggestions = null, suggestFor = '';
 let quoteRes = null, editingBudget = false;
 
 const save = () => localStorage.setItem(STORE, JSON.stringify(state));
 
+/* ================================================================== images (all real photos) */
+// tight = a crop that is exactly the product (for the shelf, where height matters)
+function photo(it, tight = false) {
+  if (it.kind === 'box') return it.realImg ? `img/real/box_${it.id}.jpg` : `img/thumb/r_${it.id}.png`;
+  if (it.realImg) return `img/real/${it.id}.jpg`;
+  if (it.img && it.style !== 'tin') return tight ? `img/tex/${it.img}.jpg` : `img/thumb/${it.img}.jpg`;
+  return null; // no real photo yet
+}
+function tileImg(it, cls = 'thumb') {
+  const src = photo(it);
+  return src ? `<img class="${cls}" src="${src}" alt="" loading="lazy">` : `<div class="${cls} nophoto">אין עדיין צילום</div>`;
+}
+
 /* ================================================================== boot */
 async function boot() {
-  const [cat, prof] = await Promise.all([
-    fetch('data/catalog.json').then((r) => r.json()),
-    fetch('data/profiles.json').then((r) => r.json()),
-    // fonts are drawn inside 3D labels; wait for them, but never more than 1.5 s
-    Promise.race([Promise.all([document.fonts.load('500 40px "Frank Ruhl Libre"'), document.fonts.load('italic 700 40px "Merriweather"')]),
-      new Promise((r) => setTimeout(r, 1500))]),
-  ]);
-  catalog = cat; byId = Engine.byId(catalog); setProfiles(prof);
-  await preloadTextures(catalog.filter((i) => i.img).map((i) => i.img).concat(['maia_oil']));
-
-  stage = new Stage($('#stage'), { byId, onHover: hover, onPick: () => {} });
-  snap = new Stage(document.createElement('div'), { byId, snapshot: true });
-  // wines: product photos; add-ons and boxes: pre-rendered PNGs (__mm.exportThumbs on the dev server)
-  catalog.forEach((it) => {
-    thumbs[it.id] = it.img && it.style !== 'tin' ? `img/thumb/${it.img}.jpg` : `img/thumb/r_${it.id}.png`;
-  });
-  devHooks();
+  catalog = await fetch('data/catalog.json').then((r) => r.json());
+  byId = Engine.byId(catalog);
+  boxes = Engine.realBoxes(catalog);
+  if (!byId[state.boxId] || !boxes.includes(byId[state.boxId])) state.boxId = 'tulip_double';
   bindChrome();
-  if (!byId[state.boxId]) state.boxId = 'crate_m';
-  if (state.step === 'build') applyStage(true); else showHero();
   go(state.step, true);
   $('#loading').classList.add('gone');
 }
 
-function devHooks() {
-  window.__mm = { stage, snap, state, byId,
-    exportThumbs: async () => {
-      for (const it of catalog) {
-        if (it.img && it.style !== 'tin') continue;
-        if (it.kind === 'box') snap.snapshot(it, [], 240, 240); else snap.snapshotItem(it);
-        await fetch('/__thumb?id=' + it.id, { method: 'POST', body: snap.renderer.domElement.toDataURL('image/png') });
-      }
-      return 'done';
-    },
-    shot: async (w = 1400, h = 900) => {
-      const r = stage.renderer;
-      r.setPixelRatio(1); r.setSize(w, h, false); stage.camera.aspect = w / h; stage.camera.updateProjectionMatrix();
-      r.render(stage.scene, stage.camera); const url = r.domElement.toDataURL('image/png');
-      r.setPixelRatio(Math.min(window.devicePixelRatio, 2)); stage.resize();
-      return fetch('/__shot', { method: 'POST', body: url }).then((x) => x.text());
-    } };
-}
-
 /* ================================================================== navigation */
-function go(step, first = false) {
+function go(step) {
   state.step = step;
   if (!state.visited.includes(step)) state.visited.push(step);
   $('#layout').dataset.step = step;
@@ -83,12 +59,11 @@ function go(step, first = false) {
     b.disabled = !state.visited.includes(s) || step === 'done';
   });
   $('#overlay').hidden = step !== 'suggest' && step !== 'done';
-  $('#tooltip').hidden = true;
-  stage.setAutoRotate(step === 'intro');
   renderTopBudget();
+  renderStage();
   if (step === 'intro') renderIntro();
   if (step === 'suggest') renderSuggest();
-  if (step === 'build') { if (!first) applyStage(false); renderBuild(); refreshEval(); }
+  if (step === 'build') { renderBuild(); refreshEval(); }
   if (step === 'done') renderDone();
   window.scrollTo(0, 0);
   save();
@@ -97,15 +72,7 @@ function go(step, first = false) {
 function bindChrome() {
   $('#steps').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.step === 'intro' && state.step === 'build') showHero();
     go(b.dataset.step);
-  });
-  $('#stageTools').addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    b.classList.toggle('on');
-    const on = b.classList.contains('on');
-    if (b.dataset.toggle === 'spin') stage.setAutoRotate(on);
-    if (b.dataset.toggle === 'dims') stage.setDims(on);
   });
 }
 
@@ -114,71 +81,72 @@ function renderTopBudget() {
     `<b>${ils(state.budget)}</b> למארז · <b>${Number(state.qty).toLocaleString('he-IL')}</b> מארזים`;
 }
 
-/* ================================================================== stage */
-function placements(boxId = state.boxId, items = state.items) {
-  const p = Engine.pack(byId[boxId], items.map((id) => byId[id]));
-  const seen = {};
-  const keys = items.map((id) => { seen[id] = (seen[id] || 0) + 1; return id + '#' + seen[id]; });
-  if (!p.ok) return { ok: false, list: [], reason: p.reason };
-  return { ok: true, list: p.placements.map((pl, i) => ({ ...pl, key: keys[pl.idx ?? i] })) };
+/* ================================================================== stage: real photos only */
+function sameAsPackage() {
+  const p = state.pkgId && byId[state.pkgId];
+  if (!p || p.boxId !== state.boxId) return false;
+  return p.items.slice().sort().join() === state.items.slice().sort().join();
 }
 
-function applyStage(instant) {
+function renderStage() {
+  const st = $('#stage');
+  if (state.step === 'intro' || state.step === 'done') {
+    st.innerHTML = `<img class="scene" src="img/pkg/00_cover_mailer_fun_begins.jpg" alt="מארז שי של טוליפ">`;
+    $('#stageCaption').innerHTML = '';
+    return;
+  }
+  if (state.step === 'suggest') { st.innerHTML = ''; $('#stageCaption').innerHTML = ''; return; }
   const box = byId[state.boxId];
-  if (stage.box !== box) { stage.setBox(box); stage.frame('hero', instant); }
-  stage.setItems(placements().list, !instant);
-  renderCaption();
+  if (sameAsPackage()) {
+    const p = byId[state.pkgId];
+    st.innerHTML = `<img class="scene" src="img/pkg/${p.photo}.jpg" alt="${esc(p.name)}">`;
+    $('#stageCaption').innerHTML = `<div class="cap"><h2>${esc(p.name)}</h2><div class="dimtag">צילום אמיתי של המארז מהקטלוג</div></div>`;
+    return;
+  }
+  // the customer's box: real photo of the packaging + real photo of each item, side by side, at real height
+  const items = state.items.map((id) => byId[id]);
+  const tallest = Math.max(box.h, ...items.map((i) => i.h), 30);
+  const unit = 100 / tallest; // % of the shelf height per cm
+  const tiles = items.map((it) => {
+    const src = photo(it, true);
+    const h = Math.max(it.h * unit, 9);
+    return src ? `<figure class="pi" style="--h:${h}%"><img src="${src}" alt="${esc(it.name)}"></figure>`
+      : `<figure class="pi nophoto" style="--h:${h}%"><span>${esc(it.name)}</span></figure>`;
+  }).join('');
+  st.innerHTML = `
+    <div class="shelf">
+      <figure class="pi box" style="--h:${box.h * unit}%"><img src="${photo(box)}" alt="${esc(box.name)}"></figure>
+      ${tiles || '<p class="shelf-empty">הארגז ריק. הוסיפו פריטים מהרשימה.</p>'}
+    </div>`;
+  fitShelf();
+  $('#stageCaption').innerHTML = `<div class="cap"><h2>המארז שלכם</h2>
+    <div class="dimtag">צילומים אמיתיים של כל פריט, בגובה יחסי. המארז עצמו עוד לא צולם.</div></div>`;
 }
 
-function showHero() {
-  stage.setBox(byId.crate_m);
-  stage.setItems(placements('crate_m', ['mare_pink', 'syrah_reserve', 'maia_oil_250', 'jar_honey', 'candle', 'choc_dark_salt']).list, false);
-  stage.frame('hero', true);
-  stage.setAutoRotate(true);
-  $('#stageCaption').innerHTML = '';
+// keep every photo on the shelf: shrink the whole row when it is wider than the stage
+function fitShelf() {
+  const sh = $('.shelf'); if (!sh) return;
+  const run = () => {
+    sh.style.setProperty('--k', 1);
+    const k = Math.min(1, sh.clientWidth / Math.max(1, sh.scrollWidth));
+    sh.style.setProperty('--k', k.toFixed(3));
+  };
+  sh.querySelectorAll('img').forEach((im) => im.complete || im.addEventListener('load', run, { once: true }));
+  requestAnimationFrame(run);
 }
-
-function cellsText(n) { return n === 1 ? 'תא אחד לבקבוק' : `${n} תאים לבקבוקים`; }
-function boxUse(box) { return box.slots ? cellsText(box.slots.length) : 'ליין ולמוצרים נלווים'; }
-
-function renderCaption() {
-  const box = byId[state.boxId];
-  if (state.step !== 'build') { $('#stageCaption').innerHTML = ''; return; }
-  $('#stageCaption').innerHTML = `
-    <div><h2>${esc(box.name)}</h2>
-      <div class="dimtag">${fmt(box.w)} × ${fmt(box.d)} × ${fmt(box.h)} ס"מ · ${boxUse(box)}</div></div>
-    <div class="note">גררו כדי לסובב. הכל מוצג בגודל אמיתי.</div>`;
-}
-
-function hover(data, e) {
-  const t = $('#tooltip');
-  if (!data || state.step !== 'build') { t.hidden = true; return; }
-  const it = byId[data.itemId];
-  t.innerHTML = `${esc(it.name)}<small>${sizeLine(it)}</small>`;
-  t.style.left = e.clientX + 'px'; t.style.top = e.clientY + 'px';
-  t.hidden = false;
-}
-
-function sizeLine(it) {
-  const parts = [];
-  if (it.ml) parts.push(`${it.ml} מ"ל`);
-  else if (it.g) parts.push(`${it.g} גרם`);
-  parts.push(it.w === it.d ? `גובה ${fmt(it.h)} ס"מ` : `${fmt(it.h)} × ${fmt(it.w)} × ${fmt(it.d)} ס"מ`);
-  return parts.join(' · ');
-}
+window.addEventListener('resize', () => fitShelf());
 
 /* ================================================================== step 1: budget */
 function renderIntro() {
   $('#panelStart').innerHTML = `
     <div class="panel-inner">
-      <p class="eyebrow">מארזי שי לעסקים</p>
-      <h1>מרכיבים מארז שי<br>בשלוש דקות.</h1>
+      <h1>מארזי שי לעסקים,<br>מהקטלוג של טוליפ.</h1>
       <p class="lede">כמה תרצו להוציא על כל מארז, וכמה מארזים צריך?</p>
       <div class="field">
         <div class="field-label"><label for="budgetIn">תקציב למארז אחד</label><span class="small muted">לפני מע"מ</span></div>
         <div class="bignum">₪<input id="budgetIn" type="number" inputmode="numeric" min="40" max="5000" step="5" value="${state.budget}" aria-label="תקציב למארז בשקלים"></div>
-        <input id="budgetRange" type="range" min="40" max="800" step="5" value="${Math.min(800, state.budget)}" aria-label="תקציב למארז">
-        <div class="range-scale"><span>₪40</span><span>₪800</span></div>
+        <input id="budgetRange" type="range" min="60" max="300" step="5" value="${clamp(state.budget, 60, 300)}" aria-label="תקציב למארז">
+        <div class="range-scale"><span>₪60</span><span>₪300</span></div>
       </div>
       <div class="field">
         <div class="field-label"><label for="qtyIn">כמה מארזים</label><span class="small muted">לפחות ${Engine.MIN_QTY}</span></div>
@@ -189,15 +157,11 @@ function renderIntro() {
         </div>
       </div>
       <div class="primary-wrap"><button class="btn wide primary" id="toSuggest">הראו לי מארזים <span class="arrow">←</span></button></div>
-      <div class="facts">
-        <div><b>01</b>מקבלים כמה מארזים מוכנים שמתאימים לתקציב.</div>
-        <div><b>02</b>משנים מה שרוצים, ורואים את המארז בגודל אמיתי.</div>
-        <div><b>03</b>שולחים לצוות טוליפ, והם חוזרים אליכם עם אישור ומחיר סופי.</div>
-      </div>
+      <p class="small muted" style="margin-top:22px">מציגים לכם את המארזים מקטלוג ראש השנה שמתאימים לתקציב. אפשר להחליף בהם פריטים, וצוות טוליפ מאשר בסוף.</p>
     </div>`;
   const bIn = $('#budgetIn'), bR = $('#budgetRange'), qIn = $('#qtyIn');
-  const paint = () => bR.style.setProperty('--p', ((bR.value - 40) / 760 * 100) + '%');
-  const setB = (v) => { state.budget = clamp(Math.round(+v || 0), 40, 5000); bIn.value = state.budget; bR.value = Math.min(800, state.budget); paint(); save(); };
+  const paint = () => bR.style.setProperty('--p', ((bR.value - 60) / 240 * 100) + '%');
+  const setB = (v) => { state.budget = clamp(Math.round(+v || 0), 40, 5000); bIn.value = state.budget; bR.value = clamp(state.budget, 60, 300); paint(); save(); };
   const setQ = (v) => { state.qty = clamp(Math.round(+v || 0), Engine.MIN_QTY, 20000); qIn.value = state.qty; save(); };
   bR.oninput = () => setB(bR.value); bIn.onchange = () => setB(bIn.value);
   qIn.onchange = () => setQ(qIn.value);
@@ -207,16 +171,15 @@ function renderIntro() {
   $('#panelEnd').innerHTML = '';
 }
 
-/* ================================================================== step 2: pick a box */
+/* ================================================================== step 2: real catalog boxes */
 async function renderSuggest() {
   $('#panelStart').innerHTML = `
     <div class="panel-inner">
-      <p class="eyebrow">שלב 2 מתוך 3</p>
-      <h2>בחרו מארז להתחלה</h2>
-      <p class="lede">כל המארזים כאן מתאימים לתקציב. בשלב הבא אפשר להחליף כל פריט.</p>
+      <h2>בחרו מארז</h2>
+      <p class="lede">אלה המארזים מהקטלוג שמתאימים לתקציב. בשלב הבא אפשר להחליף בהם פריטים.</p>
       <div class="facts">
         <div><b>${ils(state.budget)}</b>למארז, לפני מע"מ</div>
-        <div><b>${state.qty.toLocaleString('he-IL')}</b>מארזים</div>
+        <div><b>${Number(state.qty).toLocaleString('he-IL')}</b>מארזים</div>
       </div>
       <p style="margin-top:22px"><button class="link" id="backIntro">לשנות תקציב או כמות</button></p>
     </div>`;
@@ -224,47 +187,44 @@ async function renderSuggest() {
   const ov = $('#overlay');
   const key = state.budget + ':' + state.qty;
   if (!suggestions || suggestFor !== key) {
-    ov.innerHTML = `<div class="overlay-head"><div><h2>מרכיבים לכם מארזים…</h2></div></div>
+    ov.innerHTML = `<div class="overlay-head"><h2>מחפשים מארזים בתקציב…</h2></div>
       <div class="cards">${'<div class="card ghost-card"></div>'.repeat(4)}</div>`;
     try {
       suggestions = (await api('suggest', { budget: state.budget, qty: state.qty })).suggestions;
       suggestFor = key;
     } catch (e) {
-      ov.innerHTML = `<div class="overlay-head"><h2>לא הצלחנו להציע מארזים כרגע.</h2></div><button class="btn ghost" id="retry">לנסות שוב</button>`;
+      ov.innerHTML = `<div class="overlay-head"><h2>לא הצלחנו להציג מארזים כרגע.</h2></div><button class="btn ghost" id="retry">לנסות שוב</button>`;
       $('#retry').onclick = () => renderSuggest();
       return;
     }
   }
   if (state.step !== 'suggest') return;
-  const used = {};
   const cards = suggestions.map((s, i) => {
-    const box = byId[s.boxId];
-    let title = s.title;
-    if (used[title] || title === box.name) title = contentsTitle(s.items);
-    used[title] = 1;
-    const img = snap.snapshot(box, placements(s.boxId, s.items).list, 520, 400);
-    return `<button class="card" data-i="${i}" style="animation-delay:${i * 70}ms">
-      <img class="shot" src="${img}" alt="">
+    const p = byId[s.packageId];
+    return `<button class="card" data-i="${i}" style="animation-delay:${i * 60}ms">
+      <img class="shot" src="img/pkg/${p.photo}.jpg" alt="" loading="lazy">
       <div class="body">
-        <h3>${esc(title)}</h3>
-        <div class="boxname">${esc(box.name)} · ${esc(countLine(s.items))}</div>
-        <div class="items">${esc(countNames(s.items))}</div>
-        <div class="foot"><span>לבחירה</span><span class="arrow">←</span></div>
+        <h3>${esc(p.name)}</h3>
+        <div class="boxname">${esc(byId[p.boxId].name)} · ${esc(countLine(p.items))}</div>
+        <div class="items">${esc(countNames(p.items))}</div>
       </div></button>`;
   }).join('');
+  const none = !suggestions.length
+    ? `<p class="lede">אין מארז מהקטלוג בתקציב הזה. <button class="link" id="raise">להגדיל תקציב</button>, או לבנות לבד.</p>` : '';
   ov.innerHTML = `
-    <div class="overlay-head"><div><p class="eyebrow">${suggestions.length} מארזים בתקציב של ${ils(state.budget)}</p><h2>איזה מארז מתאים לכם?</h2></div></div>
+    <div class="overlay-head"><div><h2>${suggestions.length ? `${suggestions.length} מארזים בתקציב של ${ils(state.budget)}` : 'בונים מארז'}</h2></div></div>
+    ${none}
     <div class="cards">${cards}
-      <button class="card blank" id="blank" style="animation-delay:${suggestions.length * 70}ms">
-        <div><div class="plus">+</div><h3>אני רוצה לבנות לבד</h3><p class="muted small">בוחרים ארגז, ואז ממלאים אותו.</p></div>
+      <button class="card blank" id="blank">
+        <div><div class="plus">+</div><h3>אני רוצה לבנות לבד</h3><p class="muted small">בוחרים קופסה, ואז ממלאים אותה.</p></div>
       </button>
     </div>`;
   ov.onclick = (e) => {
+    if (e.target.id === 'raise') { go('intro'); return; }
     const c = e.target.closest('.card'); if (!c || c.classList.contains('ghost-card')) return;
-    if (c.id === 'blank') { state.items = []; state.boxOpen = true; }
-    else { const s = suggestions[+c.dataset.i]; state.boxId = s.boxId; state.items = s.items.slice(); state.boxOpen = false; }
+    if (c.id === 'blank') { state.items = []; state.pkgId = null; state.boxOpen = true; }
+    else { const s = suggestions[+c.dataset.i]; state.pkgId = s.packageId; state.boxId = s.boxId; state.items = s.items.slice(); state.boxOpen = false; }
     state.tab = 'wines'; state.sub = 'edit'; state.tried = false; quoteRes = null; evalRes = null;
-    stage.setBox(byId[state.boxId]); stage.frame('hero', true);
     go('build');
   };
 }
@@ -275,10 +235,6 @@ function countLine(ids) {
   if (w) parts.push(w === 1 ? 'בקבוק אחד' : `${w} בקבוקים`);
   if (a) parts.push(a === 1 ? 'מוצר נלווה אחד' : `${a} מוצרים נלווים`);
   return parts.join(' ו־') || 'ריק';
-}
-function contentsTitle(ids) {
-  const w = ids.filter((id) => byId[id].kind === 'wine').length;
-  return ids.length > w ? 'יין ומעדנים' : w === 1 ? byId[ids[0]].name : w === 2 ? 'זוג יינות' : 'שלישיית יינות';
 }
 function countNames(ids) {
   const c = {}; ids.forEach((id) => (c[id] = (c[id] || 0) + 1));
@@ -299,16 +255,21 @@ const FILTERS = {
 function renderBuild() {
   renderCatalog();
   if (state.sub === 'form') renderForm(); else renderSummary();
-  renderCaption();
+  renderStage();
+}
+
+function boxExample(b) {
+  const p = Engine.packagesOf(catalog, b.id);
+  return p.length ? `כמו ${p.slice(0, 2).map((x) => x.name).join(', ')}` : '';
 }
 
 function renderCatalog() {
   const box = byId[state.boxId];
   const head = `
     <div class="boxbar">
-      <img src="${thumbs[box.id]}" alt="">
-      <div><small>הארגז</small><b>${esc(box.name)}</b><span>${boxUse(box)}</span></div>
-      <button class="pick" id="boxToggle">${state.boxOpen ? 'סגירה' : 'החלפת ארגז'}</button>
+      <img src="${photo(box)}" alt="">
+      <div><small>הקופסה</small><b>${esc(box.name)}</b><span>${esc(boxExample(box))}</span></div>
+      <button class="pick" id="boxToggle">${state.boxOpen ? 'סגירה' : 'החלפת קופסה'}</button>
     </div>`;
   let body;
   if (state.boxOpen) body = boxGrid();
@@ -320,14 +281,12 @@ function renderCatalog() {
         <button data-tab="addons" class="${state.tab === 'addons' ? 'on' : ''}">מוצרים נלווים<sup>${n('addon')}</sup></button>
       </div>
       ${state.tab === 'wines' ? `<div class="filters">${Object.entries(FILTERS).map(([k, [t]]) => `<button data-filter="${k}" class="${state.filter === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
-      ${state.tab === 'addons' && box.slots ? `<div class="hint">בארגז הזה יש תאים לבקבוקים בלבד. <button class="link" data-openbox="1">לבחור ארגז פתוח</button> כדי להוסיף מוצרים נלווים.</div>` : ''}
       <div class="items-list">${itemRows()}</div>`;
   }
   $('#panelStart').innerHTML = `<div class="panel-inner catalog">${head}${body}</div>`;
   $('#panelStart').onclick = (e) => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.id === 'boxToggle') { state.boxOpen = !state.boxOpen; save(); renderCatalog(); }
-    if (t.dataset.openbox) { state.boxOpen = true; save(); renderCatalog(); }
     if (t.dataset.tab) { state.tab = t.dataset.tab; save(); renderCatalog(); }
     if (t.dataset.filter) { state.filter = t.dataset.filter; save(); renderCatalog(); }
     if (t.dataset.add) add(t.dataset.add);
@@ -337,7 +296,6 @@ function renderCatalog() {
 }
 
 function itemRows() {
-  const box = byId[state.boxId];
   const kind = state.tab === 'wines' ? 'wine' : 'addon';
   const cand = Engine.candidates(catalog, state.boxId, state.items);
   const over = new Set(evalRes ? evalRes.overItems : []);
@@ -345,7 +303,8 @@ function itemRows() {
   const counts = {}; state.items.forEach((id) => (counts[id] = (counts[id] || 0) + 1));
   let list = catalog.filter((i) => i.kind === kind);
   if (kind === 'wine') list = list.filter(FILTERS[state.filter][1]);
-  const slotOnly = kind === 'addon' && box.slots;
+  // real photos first
+  list.sort((a, b) => (photo(b) ? 1 : 0) - (photo(a) ? 1 : 0));
   return list.map((it) => {
     const c = cand[it.id];
     const canAdd = c && c.ok && !over.has(it.id);
@@ -357,11 +316,11 @@ function itemRows() {
       note = `<div class="swapnote">במקום ${esc(byId[state.items[sw]].name)}</div>`;
     } else {
       action = `<button class="add" disabled aria-label="לא זמין">+</button>`;
-      if (!slotOnly) note = `<div class="why">${esc(c && !c.ok ? c.why : 'אין מספיק תקציב לפריט הזה.')}</div>`;
+      note = `<div class="why">${esc(c && !c.ok ? c.why : 'אין מספיק תקציב לפריט הזה.')}</div>`;
     }
     const off = !canAdd && sw == null;
     return `<div class="item-row ${off ? 'off' : ''}">
-      <img class="thumb" src="${thumbs[it.id]}" alt="" loading="lazy">
+      ${tileImg(it)}
       <div><div class="nm">${esc(it.name)}${counts[it.id] ? ` <span class="count">· ${counts[it.id] > 1 ? counts[it.id] + ' ' : ''}במארז</span>` : ''}</div>
         <div class="meta">${sizeLine(it)}</div>${note}</div>
       ${action}
@@ -369,58 +328,58 @@ function itemRows() {
   }).join('');
 }
 
+function sizeLine(it) {
+  const parts = [];
+  if (it.ml) parts.push(`${it.ml} מ"ל`);
+  else if (it.g) parts.push(`${it.g} גרם`);
+  parts.push(it.w === it.d ? `גובה ${fmt(it.h)} ס"מ` : `${fmt(it.h)} × ${fmt(it.w)} × ${fmt(it.d)} ס"מ`);
+  return parts.join(' · ');
+}
+
 function boxGrid() {
   const overBoxes = new Set(evalRes ? evalRes.overBoxes : []);
-  const cards = catalog.filter((b) => b.kind === 'box').map((b) => {
+  const cards = boxes.map((b) => {
     const cur = b.id === state.boxId;
     const dropped = cur ? 0 : keepFitting(b.id).dropped;
     const tooMuch = !cur && overBoxes.has(b.id);
-    let note = boxUse(b);
+    let note = boxExample(b);
     if (tooMuch) note = 'חורג מהתקציב עם הפריטים שבחרתם';
-    else if (dropped) note += ` · ${dropped === 1 ? 'פריט אחד ייצא' : dropped + ' פריטים ייצאו'}`;
+    else if (dropped) note = dropped === 1 ? 'פריט אחד ייצא' : `${dropped} פריטים ייצאו`;
     return `<button class="boxcard ${cur ? 'current' : ''}" data-box="${b.id}" ${cur || tooMuch ? 'disabled' : ''}>
-      <img src="${thumbs[b.id]}" alt="">
+      <img src="${photo(b)}" alt="">
       <b>${esc(b.name)}</b>
-      <span class="${tooMuch ? 'why' : ''}">${cur ? 'הארגז הנוכחי' : note}</span>
+      <span class="${tooMuch ? 'why' : ''}">${cur ? 'הקופסה הנוכחית' : esc(note)}</span>
     </button>`;
   }).join('');
-  return `<p class="hint">בחרו ארגז. מה שלא נכנס לארגז החדש ייצא, ואפשר לבטל.</p><div class="boxgrid">${cards}</div>`;
+  return `<p class="hint">כל הקופסאות כאן אמיתיות, מהקטלוג. מה שלא נכנס לקופסה החדשה ייצא, ואפשר לבטל.</p><div class="boxgrid">${cards}</div>`;
 }
 
 function keepFitting(boxId) {
   const box = byId[boxId], kept = [];
   state.items.forEach((id) => {
     const trial = kept.concat([id]).map((x) => byId[x]);
-    if (!Engine.blocking(box, trial).length && Engine.pack(box, trial).ok) kept.push(id);
+    if (Engine.canHold(catalog, box, trial)) kept.push(id);
   });
   return { kept, dropped: state.items.length - kept.length };
 }
 
-function restore(prev, msg) {
-  return () => {
-    Object.assign(state, prev);
-    if (stage.box !== byId[state.boxId]) { stage.setBox(byId[state.boxId]); stage.frame('hero'); }
-    stage.setItems(placements().list, true);
-    changed();
-    if (msg) toast(msg);
-  };
+function restore(prev) {
+  return () => { Object.assign(state, prev); changed(); };
 }
 
 function switchBox(boxId) {
   const prev = { boxId: state.boxId, items: state.items.slice() };
   const { kept, dropped } = keepFitting(boxId);
   state.boxId = boxId; state.items = kept; state.boxOpen = false;
-  stage.setBox(byId[boxId]); stage.frame('hero');
-  stage.setItems(placements().list, true);
   changed();
   toast(dropped ? `החלפנו ל${byId[boxId].name}. ${dropped === 1 ? 'פריט אחד יצא' : dropped + ' פריטים יצאו'}.` : `החלפנו ל${byId[boxId].name}.`, restore(prev));
 }
 
 function add(id) {
-  state.items.push(id);
-  const p = placements();
-  if (!p.ok) { state.items.pop(); toast(p.reason); return; }
-  stage.setItems(p.list, true);
+  const next = state.items.concat([id]);
+  const f = Engine.fit(catalog, byId[state.boxId], next.map((x) => byId[x]));
+  if (!f.ok) { toast(f.reason); return; }
+  state.items = next;
   changed();
 }
 
@@ -428,9 +387,6 @@ function swap(id, idx) {
   const prev = { items: state.items.slice() };
   const out = state.items[idx];
   state.items[idx] = id;
-  const p = placements();
-  if (!p.ok) { state.items = prev.items; toast(p.reason); return; }
-  stage.setItems(p.list, true);
   changed();
   toast(`החלפנו את ${byId[out].name} ב${byId[id].name}.`, restore(prev));
 }
@@ -439,7 +395,6 @@ function removeAt(idx) {
   const prev = { items: state.items.slice() };
   const id = state.items[idx];
   state.items.splice(idx, 1);
-  stage.setItems(placements().list, true);
   changed();
   toast(`הוצאנו את ${byId[id].name}.`, restore(prev));
 }
@@ -469,7 +424,7 @@ function refreshEval() {
 
 function problemsNow() {
   const box = byId[state.boxId];
-  const out = Engine.check(box, state.items.map((id) => byId[id]), { complete: true }).problems.slice();
+  const out = Engine.check(catalog, box, state.items.map((id) => byId[id]), { complete: true }).problems.slice();
   if (evalRes && evalRes.budgetPct > 100) out.unshift('המארז חורג מהתקציב. הוציאו או החליפו פריט, או הגדילו את התקציב.');
   return out;
 }
@@ -485,21 +440,22 @@ function budgetBlock() {
 function renderSummary() {
   const box = byId[state.boxId];
   const rows = state.items.map((id, i) => `
-    <div class="inbox-row"><img src="${thumbs[id]}" alt="">
+    <div class="inbox-row">${tileImg(byId[id], 'mini')}
       <div class="nm">${esc(byId[id].name)}<small>${sizeLine(byId[id])}</small></div>
       <button class="x" data-rm="${i}" aria-label="הוצאת ${esc(byId[id].name)}">×</button>
     </div>`).join('');
   const probs = state.tried ? problemsNow() : [];
+  const pkg = state.pkgId && byId[state.pkgId];
   $('#panelEnd').innerHTML = `
     <div class="panel-inner">
-      <p class="eyebrow">המארז שלכם</p>
-      <h3>${esc(box.name)}</h3>
+      <h3>${pkg && sameAsPackage() ? esc(pkg.name) : 'המארז שלכם'}</h3>
+      <p class="small muted" style="margin:4px 0 0">${esc(box.name)}${pkg && !sameAsPackage() ? ` · התחלתם מ־${esc(pkg.name)}` : ''}</p>
       ${budgetBlock()}
       <div id="meters"></div>
-      ${state.items.length ? `<div class="inbox">${rows}</div>` : `<div class="empty">${box.slots ? 'הוסיפו בקבוקים מהרשימה.' : 'הוסיפו יינות ומוצרים נלווים מהרשימה.'}</div>`}
+      ${state.items.length ? `<div class="inbox">${rows}</div>` : '<div class="empty">הוסיפו פריטים מהרשימה.</div>'}
       ${probs.length ? `<div class="problems" id="probs">${probs.map((p) => `<div>${esc(p)}</div>`).join('')}</div>` : ''}
       <div class="primary-wrap"><button class="btn wide primary" id="toForm">המארז מוכן, לפרטים ושליחה <span class="arrow">←</span></button></div>
-      <p class="center"><button class="link" id="toSug">חזרה למארזים המוצעים</button></p>
+      <p class="center"><button class="link" id="toSug">חזרה למארזים</button></p>
     </div>`;
   $('#panelEnd').onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -534,16 +490,11 @@ function budgetWords(pct) {
 
 function renderMeters() {
   const el = $('#meters'); if (!el) return;
-  const box = byId[state.boxId];
   const pct = evalRes ? evalRes.budgetPct : 0;
   const [words, cls] = evalRes ? budgetWords(pct) : ['בודקים…', 'room'];
-  const n = state.items.length;
-  const cells = box.slots ? `<div class="meter"><div class="meter-top"><span>בקבוקים בארגז</span><b>${n} מתוך ${box.slots.length}</b></div>
-      <div class="slots">${box.slots.map((_, i) => `<span class="${i < n ? 'full' : ''}"></span>`).join('')}</div></div>` : '';
   el.innerHTML = `
     <div class="meter budget ${cls}"><div class="meter-top"><span>תקציב</span><b>${words}</b></div>
-      <div class="bar ${evalPending ? 'pending' : ''}"><i style="width:${Math.min(100, pct)}%"></i></div></div>
-    ${cells}`;
+      <div class="bar ${evalPending ? 'pending' : ''}"><i style="width:${Math.min(100, pct)}%"></i></div></div>`;
 }
 
 /* ---- form (end of step 3) ---- */
@@ -552,7 +503,6 @@ async function renderForm() {
   const f = (name, label, attrs = '') => `<label>${label}<input class="input" name="${name}" value="${esc(c[name])}" ${attrs}><span class="err" data-err="${name}"></span></label>`;
   $('#panelEnd').innerHTML = `
     <div class="panel-inner">
-      <p class="eyebrow">כמעט סיימנו</p>
       <h3>פרטים ושליחה</h3>
       <div class="price-block" id="priceBlock"></div>
       <form id="sendForm" class="form-grid" novalidate>
@@ -609,6 +559,8 @@ async function submit(e) {
   const err = $('#formErr'); err.hidden = true;
   const btn = $('#sendBtn'); btn.disabled = true; btn.textContent = 'שולחים…';
   const { label, website, ...contact } = d;
+  const pkg = state.pkgId && byId[state.pkgId];
+  if (pkg) contact.note = `[התחיל מ־${pkg.name}${sameAsPackage() ? ', בלי שינוי' : ', עם שינויים'}] ` + (contact.note || '');
   try {
     const r = await api('submit', { budget: state.budget, qty: state.qty, boxId: state.boxId, items: state.items, label, contact, website });
     if (!r.ok) throw new Error((r.problems || ['שגיאה']).join(' '));
@@ -627,8 +579,8 @@ function renderDone() {
     <p class="lede" style="margin:14px auto 26px">שלחנו את המארז לצוות טוליפ. הצוות יחזור אליכם בהקדם עם אישור ומחיר סופי.</p>
     <button class="btn ghost" id="again">בונים מארז נוסף</button></div></div>`;
   $('#again').onclick = () => {
-    Object.assign(state, { visited: ['intro'], items: [], sub: 'edit', tried: false, label: '' });
-    quoteRes = null; suggestions = null; showHero(); go('intro');
+    Object.assign(state, { visited: ['intro'], items: [], pkgId: null, sub: 'edit', tried: false, label: '' });
+    quoteRes = null; suggestions = null; go('intro');
   };
 }
 

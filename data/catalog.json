@@ -23,7 +23,8 @@
   "ml": 750.0,
   "h": 32.0,
   "w": 7.0,
-  "d": 7.0
+  "d": 7.0,
+  "realImg": true
  },
  {
   "id": "white_franc_375",
@@ -49,7 +50,8 @@
   "ml": 750.0,
   "h": 32.0,
   "w": 7.0,
-  "d": 7.0
+  "d": 7.0,
+  "realImg": true
  },
  {
   "id": "cabernet",
@@ -62,7 +64,8 @@
   "ml": 750.0,
   "h": 32.0,
   "w": 7.0,
-  "d": 7.0
+  "d": 7.0,
+  "realImg": true
  },
  {
   "id": "cabernet_375",
@@ -101,7 +104,8 @@
   "ml": 750.0,
   "h": 32.0,
   "w": 7.0,
-  "d": 7.0
+  "d": 7.0,
+  "realImg": true
  },
  {
   "id": "espero_white",
@@ -114,7 +118,8 @@
   "ml": 750.0,
   "h": 32.0,
   "w": 7.0,
-  "d": 7.0
+  "d": 7.0,
+  "realImg": true
  },
  {
   "id": "espero_rose",
@@ -127,7 +132,8 @@
   "ml": 750.0,
   "h": 32.0,
   "w": 7.0,
-  "d": 7.0
+  "d": 7.0,
+  "realImg": true
  },
  {
   "id": "syrah_reserve",
@@ -153,7 +159,8 @@
   "ml": 750.0,
   "h": 30.0,
   "w": 8.5,
-  "d": 8.5
+  "d": 8.5,
+  "realImg": true
  },
  {
   "id": "net_sb",
@@ -231,7 +238,8 @@
   "ml": 500.0,
   "h": 23.0,
   "w": 7.4,
-  "d": 7.4
+  "d": 7.4,
+  "realImg": true
  },
  {
   "id": "mare_white",
@@ -270,7 +278,8 @@
   "ml": 750.0,
   "h": 30.0,
   "w": 8.0,
-  "d": 8.0
+  "d": 8.0,
+  "realImg": true
  },
  {
   "id": "mare_nostrum",
@@ -367,7 +376,7 @@
  {
   "id": "tulip_single",
   "kind": "box",
-  "name": "מארז בודד טוליפ",
+  "name": "קופסה בודדת גבוהה",
   "sheetName": "מארז בודד טוליפ",
   "brand": "tulip",
   "style": "box",
@@ -380,12 +389,13 @@
   "note": "",
   "h": 31.5,
   "w": 8.5,
-  "d": 7.5
+  "d": 7.5,
+  "realImg": true
  },
  {
   "id": "tulip_double",
   "kind": "box",
-  "name": "מארז זוגי טוליפ",
+  "name": "קופסת נשיאה עם ידית",
   "sheetName": "מארז זוגי טוליפ",
   "brand": "tulip",
   "style": "box",
@@ -402,12 +412,13 @@
   "note": "",
   "h": 32.5,
   "w": 17.8,
-  "d": 8.5
+  "d": 8.5,
+  "realImg": true
  },
  {
   "id": "tulip_triple",
   "kind": "box",
-  "name": "מארז שלישייה טוליפ",
+  "name": "קופסה לבנה גדולה",
   "sheetName": "מארז שלישיה טוליפ",
   "brand": "tulip",
   "style": "box",
@@ -428,12 +439,13 @@
   "note": "פנים המארז מחולק ל-3 תאים ברוחב 9.5 ס\"מ כל אחד",
   "h": 32.5,
   "w": 29.0,
-  "d": 9.0
+  "d": 9.0,
+  "realImg": true
  },
  {
   "id": "tulip_small",
   "kind": "box",
-  "name": "מארז שלישייה לבקבוקים קטנים",
+  "name": "קופסת קרטון חומה",
   "sheetName": "מארז לבקבוקים קטנים טוליפ",
   "brand": "tulip",
   "style": "box",
@@ -454,12 +466,13 @@
   "note": "",
   "h": 24.5,
   "w": 22.5,
-  "d": 8.5
+  "d": 8.5,
+  "realImg": true
  },
  {
   "id": "maia_single",
   "kind": "box",
-  "name": "מארז בודד מאיה",
+  "name": "קופסה בודדת גבוהה של מאיה",
   "sheetName": "מארז בודד מאיה",
   "brand": "maia",
   "style": "box",
@@ -472,12 +485,13 @@
   "note": "",
   "h": 29.0,
   "w": 8.5,
-  "d": 8.5
+  "d": 8.5,
+  "realImg": true
  },
  {
   "id": "maia_double",
   "kind": "box",
-  "name": "מארז זוגי מאיה",
+  "name": "קופסת נשיאה של מאיה",
   "sheetName": "מארז זוגי מאיה",
   "brand": "maia",
   "style": "box",
@@ -494,33 +508,8 @@
   "note": "",
   "h": 29.5,
   "w": 17.5,
-  "d": 8.9
- },
- {
-  "id": "crate_m",
-  "name": "ארגז עץ פתוח",
-  "brand": "general",
-  "style": "crate",
-  "h": 12,
-  "w": 35,
-  "d": 28,
-  "unconfirmed": true,
-  "kind": "box",
-  "slots": null,
-  "sheetName": null
- },
- {
-  "id": "basket_l",
-  "name": "סלסלת בד גדולה",
-  "brand": "general",
-  "style": "basket",
-  "h": 15,
-  "w": 40,
-  "d": 30,
-  "unconfirmed": true,
-  "kind": "box",
-  "slots": null,
-  "sheetName": null
+  "d": 8.9,
+  "realImg": true
  },
  {
   "id": "oil_jug_500",
@@ -548,7 +537,8 @@
   "g": null,
   "h": 23.0,
   "w": 7.5,
-  "d": 7.5
+  "d": 7.5,
+  "realImg": true
  },
  {
   "id": "maia_oil_250",
@@ -562,7 +552,8 @@
   "g": null,
   "h": 16.5,
   "w": 5.5,
-  "d": 5.5
+  "d": 5.5,
+  "realImg": true
  },
  {
   "id": "choc_hazelnut",
@@ -576,7 +567,8 @@
   "g": 100.0,
   "h": 14.2,
   "w": 8.4,
-  "d": 6.0
+  "d": 6.0,
+  "realImg": true
  },
  {
   "id": "choc_dark_salt",
@@ -590,7 +582,8 @@
   "g": 100.0,
   "h": 14.2,
   "w": 8.4,
-  "d": 6.0
+  "d": 6.0,
+  "realImg": true
  },
  {
   "id": "choc_bar",
@@ -604,7 +597,8 @@
   "g": 60.0,
   "h": 8.2,
   "w": 8.2,
-  "d": 1.0
+  "d": 1.0,
+  "realImg": true
  },
  {
   "id": "jar_spices",
@@ -618,7 +612,8 @@
   "g": 100.0,
   "h": 8.7,
   "w": 6.7,
-  "d": 6.7
+  "d": 6.7,
+  "realImg": true
  },
  {
   "id": "jar_tea",
@@ -660,7 +655,8 @@
   "g": 250.0,
   "h": 8.6,
   "w": 6.7,
-  "d": 6.7
+  "d": 6.7,
+  "realImg": true
  },
  {
   "id": "coasters",
@@ -674,7 +670,8 @@
   "g": null,
   "h": 10.0,
   "w": 10.0,
-  "d": 1.5
+  "d": 1.5,
+  "realImg": true
  },
  {
   "id": "hamsa",
@@ -688,7 +685,8 @@
   "g": null,
   "h": 20.0,
   "w": 10.5,
-  "d": 0.3
+  "d": 0.3,
+  "realImg": true
  },
  {
   "id": "grinder",
@@ -702,7 +700,8 @@
   "g": null,
   "h": 24.0,
   "w": 6.3,
-  "d": 6.3
+  "d": 6.3,
+  "realImg": true
  },
  {
   "id": "candle",
@@ -730,7 +729,8 @@
   "g": null,
   "h": 28.0,
   "w": 11.0,
-  "d": 11.0
+  "d": 11.0,
+  "realImg": true
  },
  {
   "id": "crusher",
@@ -758,7 +758,8 @@
   "g": null,
   "h": 23.0,
   "w": 8.2,
-  "d": 3.0
+  "d": 3.0,
+  "realImg": true
  },
  {
   "id": "knife",
@@ -786,7 +787,8 @@
   "g": null,
   "h": 10.0,
   "w": 8.5,
-  "d": 8.5
+  "d": 8.5,
+  "realImg": true
  },
  {
   "id": "tumbler_plain",
@@ -800,7 +802,8 @@
   "g": null,
   "h": 12.0,
   "w": 9.0,
-  "d": 9.0
+  "d": 9.0,
+  "realImg": true
  },
  {
   "id": "stem_glass",
@@ -856,6 +859,216 @@
   "g": null,
   "h": 18.2,
   "w": 5.0,
-  "d": 5.0
+  "d": 5.0,
+  "realImg": true
+ },
+ {
+  "id": "pkg01",
+  "kind": "package",
+  "name": "Festive Mood",
+  "boxId": "tulip_small",
+  "items": [
+   "white_franc_375",
+   "jar_honey",
+   "choc_hazelnut"
+  ],
+  "photo": "01_festive_mood"
+ },
+ {
+  "id": "pkg02",
+  "kind": "package",
+  "name": "One For Luck",
+  "boxId": "tulip_single",
+  "items": [
+   "cabernet",
+   "choc_bar"
+  ],
+  "photo": "02_one_for_luck"
+ },
+ {
+  "id": "pkg03",
+  "kind": "package",
+  "name": "The Classic",
+  "boxId": "tulip_double",
+  "items": [
+   "white_tulip",
+   "cabernet"
+  ],
+  "photo": "03_the_classic"
+ },
+ {
+  "id": "pkg04",
+  "kind": "package",
+  "name": "Pure Delight",
+  "boxId": "tulip_double",
+  "items": [
+   "white_franc",
+   "bouquet",
+   "jar_honey"
+  ],
+  "photo": "04_pure_delight"
+ },
+ {
+  "id": "pkg05",
+  "kind": "package",
+  "name": "Holiday Goodies",
+  "boxId": "tulip_double",
+  "items": [
+   "espero_red",
+   "choc_hazelnut",
+   "choc_dark_salt"
+  ],
+  "photo": "05_holiday_goodies"
+ },
+ {
+  "id": "pkg06",
+  "kind": "package",
+  "name": "Holiday Spirit",
+  "boxId": "tulip_double",
+  "items": [
+   "petite_sirah",
+   "maia_oil_250",
+   "choc_hazelnut",
+   "jar_honey"
+  ],
+  "photo": "06_holiday_spirit"
+ },
+ {
+  "id": "pkg07",
+  "kind": "package",
+  "name": "Northern Flavors",
+  "boxId": "tulip_double",
+  "items": [
+   "espero_red",
+   "jar_honey",
+   "maia_oil_750"
+  ],
+  "photo": "07_northern_flavors"
+ },
+ {
+  "id": "pkg08",
+  "kind": "package",
+  "name": "המארז החברתי",
+  "boxId": "tulip_double",
+  "items": [
+   "cabernet",
+   "maia_oil_750",
+   "coasters",
+   "hamsa"
+  ],
+  "photo": "08_hamaraz_hachevrati"
+ },
+ {
+  "id": "pkg09",
+  "kind": "package",
+  "name": "Gin Time",
+  "boxId": "tulip_triple",
+  "items": [
+   "gin",
+   "tumbler_plain",
+   "tumbler_plain",
+   "tonic",
+   "tonic"
+  ],
+  "photo": "09_gin_time"
+ },
+ {
+  "id": "pkg10",
+  "kind": "package",
+  "name": "Kitchen Aid",
+  "boxId": "tulip_double",
+  "items": [
+   "cabernet",
+   "maia_oil_750",
+   "jar_spices",
+   "spoons"
+  ],
+  "photo": "10_kitchen_aid"
+ },
+ {
+  "id": "pkg11",
+  "kind": "package",
+  "name": "Trio of Hope",
+  "boxId": "tulip_triple",
+  "items": [
+   "espero_red",
+   "espero_white",
+   "espero_rose"
+  ],
+  "photo": "11_trio_of_hope"
+ },
+ {
+  "id": "pkg12",
+  "kind": "package",
+  "name": "Sip of Serenity",
+  "boxId": "tulip_triple",
+  "items": [
+   "franc_merlot_reserve",
+   "bouquet",
+   "maia_oil_750",
+   "jar_honey"
+  ],
+  "photo": "12_sip_of_serenity"
+ },
+ {
+  "id": "pkg13",
+  "kind": "package",
+  "name": "All You Need",
+  "boxId": "tulip_triple",
+  "items": [
+   "espero_white",
+   "grinder",
+   "jar_spices",
+   "jar_spices",
+   "maia_oil_250",
+   "spoons"
+  ],
+  "photo": "13_all_you_need"
+ },
+ {
+  "id": "pkg14",
+  "kind": "package",
+  "name": "Culinary Trio",
+  "boxId": "maia_double",
+  "items": [
+   "mare_pink",
+   "maia_oil_250",
+   "jar_spices"
+  ],
+  "photo": "14_culinary_trio"
+ },
+ {
+  "id": "pkg15",
+  "kind": "package",
+  "name": "Red Red Wine",
+  "boxId": "maia_double",
+  "items": [
+   "mare_red",
+   "tumbler_maia",
+   "tumbler_maia",
+   "jar_honey"
+  ],
+  "photo": "15_red_red_wine"
+ },
+ {
+  "id": "pkg16",
+  "kind": "package",
+  "name": "Maia's Flag",
+  "boxId": "maia_single",
+  "items": [
+   "mare_nostrum"
+  ],
+  "photo": "16_maias_flag"
+ },
+ {
+  "id": "pkg17",
+  "kind": "package",
+  "name": "Power Couple",
+  "boxId": "maia_double",
+  "items": [
+   "mare_red",
+   "mare_white"
+  ],
+  "photo": "17_power_couple"
  }
 ]

@@ -97,6 +97,7 @@ function loadData_() {
   var extra = JSON.parse(props.getProperty('EXTRA_ITEMS') || '{}');
   var prices = {};
   catalog.forEach(function (it) {
+    if (it.kind === 'package') return;
     if (extra[it.id]) { prices[it.id] = extra[it.id]; return; }
     var r = it.sheetName && rows[it.kind][it.sheetName];
     if (!r) throw new Error('No price row for ' + it.name);
@@ -114,5 +115,5 @@ function num_(v) { return Number(String(v).replace(/[₪,\s]/g, '')) || 0; }
 function selfTest() {
   var d = loadData_();
   Logger.log('items: ' + d.catalog.length + ', prices: ' + Object.keys(d.prices).length);
-  Logger.log(JSON.stringify(Engine.suggest(d.catalog, d.prices, { budget: 150, qty: 50 }).slice(0, 2)));
+  Logger.log(JSON.stringify(Engine.suggest(d.catalog, d.prices, { budget: 150, qty: 50 }).slice(0, 3)));
 }

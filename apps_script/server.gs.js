@@ -36,6 +36,9 @@ function handle_(body) {
 
   switch (body.action) {
     case 'suggest': return { suggestions: Engine.suggest(cat, prices, req) };
+    case 'complete':
+      req.skip = (body.skip || []).slice(0, 60).map(String);
+      return { options: Engine.complete(cat, prices, req) };
     case 'evaluate': return Engine.evaluate(cat, prices, req);
     case 'quote': return Engine.quote(cat, prices, req);
     case 'submit': return submit_(cat, prices, req, body);

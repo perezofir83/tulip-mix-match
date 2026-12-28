@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><base href="../"><title>Shots</title>
+<!-- Dev page: renders every product and box picture (img/shot/) in the studio. Run window.all() in the console, then tools/make_shots.py. -->
+<style>body{margin:0}#s{position:relative;width:360px;height:450px}canvas{display:block;width:100%;height:100%}</style><div id="s"></div>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wdth,wght@62.5..100,300..800&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import { Stage } from '../js/scene.js'; import { setLabels } from '../js/models.js';
+const [cat, lab] = await Promise.all(['data/catalog.json', 'data/labels.json'].map((u) => fetch(u).then((r) => r.json()))); setLabels(lab);
+await document.fonts.load('600 74px "Noto Sans Hebrew"', 'טוליפ');
+const byId = Object.fromEntries(cat.map((i) => [i.id, i])), used = new Set(cat.filter((p) => p.kind === 'package').map((p) => p.boxId));
+const stage = window.stage = new Stage(document.getElementById('s'), { byId, still: true });
+window.shot = async (id, n = 90) => {
+  const it = byId[id], box = it.kind === 'box';
+  await stage.show(box ? it : null, box ? [] : [{ key: id, id }], false); stage.closeUp();
+  return (await fetch('/__shot?name=s_' + id, { method: 'POST', body: stage.picture(n) })).text();
+};
+window.all = async (ids) => { const bad = []; for (const i of cat) if (i.kind !== 'package' && (i.kind !== 'box' || used.has(i.id)) && (!ids || ids.includes(i.id))) try { await shot(i.id); } catch (e) { bad.push(i.id + ' ' + (e.stack || e.type + e.target?.src)); } return bad; };
+document.title = 'ready';
+</script>

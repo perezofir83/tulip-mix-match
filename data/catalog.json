@@ -11,7 +11,10 @@
   "h": 32,
   "w": 7,
   "d": 7,
-  "sizeSource": "doc-2026-12"
+  "sizeSource": "doc-2026-12",
+  "series": "tulip",
+  "seriesName": "סדרת טוליפ",
+  "short": "וויט טוליפ"
  },
  {
   "id": "white_franc",
@@ -26,6 +29,9 @@
   "w": 7,
   "d": 7,
   "sizeSource": "doc-2026-12",
+  "series": "tulip",
+  "seriesName": "סדרת טוליפ",
+  "short": "וויט פרנק",
   "realImg": true
  },
  {
@@ -40,7 +46,10 @@
   "h": 24,
   "w": 5.7,
   "d": 5.7,
-  "sizeSource": "doc-2026-12"
+  "sizeSource": "doc-2026-12",
+  "series": "small",
+  "seriesName": "בקבוק 375 מ\"ל",
+  "short": "וויט פרנק"
  },
  {
   "id": "petite_sirah",
@@ -55,6 +64,9 @@
   "w": 7,
   "d": 7,
   "sizeSource": "doc-2026-12",
+  "series": "tulip",
+  "seriesName": "סדרת טוליפ",
+  "short": "פטיט סירה",
   "realImg": true
  },
  {
@@ -70,6 +82,9 @@
   "w": 7,
   "d": 7,
   "sizeSource": "doc-2026-12",
+  "series": "tulip",
+  "seriesName": "סדרת טוליפ",
+  "short": "קברנה",
   "realImg": true
  },
  {
@@ -84,7 +99,10 @@
   "h": 24,
   "w": 5.7,
   "d": 5.7,
-  "sizeSource": "doc-2026-12"
+  "sizeSource": "doc-2026-12",
+  "series": "small",
+  "seriesName": "בקבוק 375 מ\"ל",
+  "short": "קברנה"
  },
  {
   "id": "orange",
@@ -113,6 +131,9 @@
   "w": 7,
   "d": 7,
   "sizeSource": "doc-2026-12",
+  "series": "espero",
+  "seriesName": "סדרת אספרו",
+  "short": "אדום",
   "realImg": true
  },
  {
@@ -128,6 +149,9 @@
   "w": 7,
   "d": 7,
   "sizeSource": "doc-2026-12",
+  "series": "espero",
+  "seriesName": "סדרת אספרו",
+  "short": "לבן",
   "realImg": true
  },
  {
@@ -143,6 +167,9 @@
   "w": 7,
   "d": 7,
   "sizeSource": "doc-2026-12",
+  "series": "espero",
+  "seriesName": "סדרת אספרו",
+  "short": "רוזה",
   "realImg": true
  },
  {
@@ -154,10 +181,13 @@
   "style": "red",
   "img": "syrah_reserve",
   "ml": 750.0,
-  "h": 30,
-  "w": 8.5,
-  "d": 8.5,
-  "sizeSource": "doc-2026-12"
+  "h": 29.2,
+  "w": 8.7,
+  "d": 8.7,
+  "sizeSource": "doc-2026-12",
+  "series": "reserve",
+  "seriesName": "סדרת רזרב",
+  "short": "סירה"
  },
  {
   "id": "franc_merlot_reserve",
@@ -168,10 +198,13 @@
   "style": "red",
   "img": "franc_merlot_reserve",
   "ml": 750.0,
-  "h": 30,
-  "w": 8.5,
-  "d": 8.5,
+  "h": 29.2,
+  "w": 8.7,
+  "d": 8.7,
   "sizeSource": "doc-2026-12",
+  "series": "reserve",
+  "seriesName": "סדרת רזרב",
+  "short": "פרנק מרלו",
   "realImg": true
  },
  {
@@ -183,10 +216,13 @@
   "style": "white",
   "img": "net_sb",
   "ml": 750.0,
-  "h": 30,
-  "w": 8.5,
-  "d": 8.5,
-  "sizeSource": "doc-2026-12"
+  "h": 29.2,
+  "w": 8.7,
+  "d": 8.7,
+  "sizeSource": "doc-2026-12",
+  "series": "reserve",
+  "seriesName": "סדרת רזרב",
+  "short": "נט סוביניון בלאן"
  },
  {
   "id": "unfold_red",
@@ -199,7 +235,8 @@
   "ml": 750.0,
   "h": 30.0,
   "w": 8.0,
-  "d": 8.0
+  "d": 8.0,
+  "paused": true
  },
  {
   "id": "mourvedre",
@@ -267,7 +304,10 @@
   "h": 29,
   "w": 7.5,
   "d": 7.5,
-  "sizeSource": "doc-2026-12"
+  "sizeSource": "doc-2026-12",
+  "series": "mare",
+  "seriesName": "סדרת מארה",
+  "short": "וויט"
  },
  {
   "id": "mare_pink",
@@ -281,7 +321,10 @@
   "h": 29,
   "w": 7.5,
   "d": 7.5,
-  "sizeSource": "doc-2026-12"
+  "sizeSource": "doc-2026-12",
+  "series": "mare",
+  "seriesName": "סדרת מארה",
+  "short": "פינק"
  },
  {
   "id": "mare_red",
@@ -296,6 +339,9 @@
   "w": 7.5,
   "d": 7.5,
   "sizeSource": "doc-2026-12",
+  "series": "mare",
+  "seriesName": "סדרת מארה",
+  "short": "רד",
   "realImg": true
  },
  {
@@ -336,7 +382,10 @@
   "ml": 750.0,
   "h": 30.0,
   "w": 8.0,
-  "d": 8.0
+  "d": 8.0,
+  "series": "pg_barrel",
+  "seriesName": "פלייגראונד חבית",
+  "short": "גרנאש בלאן"
  },
  {
   "id": "pg_roussanne",
@@ -349,7 +398,10 @@
   "ml": 750.0,
   "h": 30.0,
   "w": 8.0,
-  "d": 8.0
+  "d": 8.0,
+  "series": "pg_barrel",
+  "seriesName": "פלייגראונד חבית",
+  "short": "רוסאן"
  },
  {
   "id": "bag_single",
@@ -361,14 +413,15 @@
   "slots": [
    [
     9.0,
-    7.8
+    7.5
    ]
   ],
   "note": "",
   "h": 39.5,
   "w": 9,
-  "d": 7.8,
-  "sizeSource": "doc-2026-12"
+  "d": 7.5,
+  "sizeSource": "doc-2026-12",
+  "faces": true
  },
  {
   "id": "bag_double",
@@ -379,18 +432,20 @@
   "style": "bag",
   "slots": [
    [
-    11,
-    11.5
+    11.0,
+    12
    ],
    [
-    11,
-    11.5
+    11.0,
+    12
    ]
   ],
   "note": "",
-  "h": 38.0,
-  "w": 22.0,
-  "d": 11.5
+  "h": 39,
+  "w": 22,
+  "d": 12,
+  "sizeSource": "doc-2026-12",
+  "faces": true
  },
  {
   "id": "tulip_single",
@@ -401,16 +456,17 @@
   "style": "box",
   "slots": [
    [
-    8.0,
-    8
+    7.8,
+    7.8
    ]
   ],
   "note": "",
-  "h": 32,
-  "w": 8,
-  "d": 8,
+  "h": 32.3,
+  "w": 7.8,
+  "d": 7.8,
   "sizeSource": "doc-2026-12",
-  "realImg": true
+  "realImg": true,
+  "faces": true
  },
  {
   "id": "tulip_double",
@@ -434,7 +490,8 @@
   "w": 18,
   "d": 9,
   "sizeSource": "doc-2026-12",
-  "realImg": true
+  "realImg": true,
+  "faces": true
  },
  {
   "id": "tulip_triple",
@@ -462,7 +519,8 @@
   "w": 29.5,
   "d": 9.5,
   "sizeSource": "doc-2026-12",
-  "realImg": true
+  "realImg": true,
+  "faces": true
  },
  {
   "id": "tulip_small",
@@ -529,11 +587,12 @@
    ]
   ],
   "note": "",
-  "h": 34,
+  "h": 33,
   "w": 18,
   "d": 9,
   "sizeSource": "doc-2026-12",
-  "realImg": true
+  "realImg": true,
+  "faces": true
  },
  {
   "id": "oil_jug_500",
@@ -547,7 +606,8 @@
   "g": null,
   "h": 20.5,
   "w": 8.5,
-  "d": 8.5
+  "d": 8.5,
+  "paused": true
  },
  {
   "id": "maia_oil_750",
@@ -651,7 +711,8 @@
   "g": 100.0,
   "h": 8.7,
   "w": 6.7,
-  "d": 6.7
+  "d": 6.7,
+  "paused": true
  },
  {
   "id": "jar_haroset",
@@ -662,10 +723,12 @@
   "style": "jar",
   "img": null,
   "ml": null,
-  "g": 240.0,
-  "h": 8.5,
+  "g": 220,
+  "h": 8.6,
   "w": 6.7,
-  "d": 6.7
+  "d": 6.7,
+  "sizeSource": "mail-2026-12-24",
+  "tempPrice": true
  },
  {
   "id": "jar_honey",
@@ -680,6 +743,7 @@
   "h": 8.6,
   "w": 6.7,
   "d": 6.7,
+  "paused": true,
   "realImg": true
  },
  {
@@ -768,7 +832,8 @@
   "g": null,
   "h": 24.0,
   "w": 3.6,
-  "d": 3.6
+  "d": 3.6,
+  "paused": true
  },
  {
   "id": "spoons",
@@ -797,7 +862,8 @@
   "g": null,
   "h": 24.5,
   "w": 1.0,
-  "d": 3.7
+  "d": 3.7,
+  "paused": true
  },
  {
   "id": "tumbler_maia",
@@ -809,9 +875,10 @@
   "img": null,
   "ml": null,
   "g": null,
-  "h": 10.0,
-  "w": 8.5,
-  "d": 8.5,
+  "h": 11,
+  "w": 8,
+  "d": 8,
+  "sizeSource": "mail-2026-12-24",
   "realImg": true
  },
  {
@@ -824,9 +891,10 @@
   "img": null,
   "ml": null,
   "g": null,
-  "h": 12.0,
-  "w": 9.0,
-  "d": 9.0,
+  "h": 11,
+  "w": 8,
+  "d": 8,
+  "sizeSource": "mail-2026-12-24",
   "realImg": true
  },
  {
@@ -841,7 +909,8 @@
   "g": null,
   "h": 22.5,
   "w": 8.5,
-  "d": 8.5
+  "d": 8.5,
+  "paused": true
  },
  {
   "id": "markers",
@@ -855,7 +924,8 @@
   "g": null,
   "h": 10.5,
   "w": 7.5,
-  "d": 1.0
+  "d": 1.0,
+  "paused": true
  },
  {
   "id": "tea_spoon",
@@ -869,7 +939,8 @@
   "g": null,
   "h": 16.0,
   "w": 4.0,
-  "d": 4.0
+  "d": 4.0,
+  "paused": true
  },
  {
   "id": "tonic",
@@ -893,7 +964,7 @@
   "boxId": "tulip_small",
   "items": [
    "white_franc_375",
-   "jar_honey",
+   "jar_haroset",
    "choc_hazelnut"
   ],
   "photo": "01_festive_mood"
@@ -928,7 +999,7 @@
   "items": [
    "white_franc",
    "bouquet",
-   "jar_honey"
+   "jar_haroset"
   ],
   "photo": "04_pure_delight"
  },
@@ -952,8 +1023,8 @@
   "items": [
    "petite_sirah",
    "maia_oil_250",
-   "choc_hazelnut",
-   "jar_honey"
+   "choc_dark_salt",
+   "jar_haroset"
   ],
   "photo": "06_holiday_spirit"
  },
@@ -964,7 +1035,7 @@
   "boxId": "tulip_double",
   "items": [
    "espero_red",
-   "jar_honey",
+   "jar_haroset",
    "maia_oil_750"
   ],
   "photo": "07_northern_flavors"
@@ -1012,14 +1083,14 @@
  {
   "id": "pkg11",
   "kind": "package",
-  "name": "Trio of Hope",
+  "name": "Trio Tulip",
   "boxId": "tulip_triple",
   "items": [
-   "espero_red",
-   "espero_white",
-   "espero_rose"
+   "white_tulip",
+   "cabernet",
+   "white_franc"
   ],
-  "photo": "11_trio_of_hope"
+  "photo": "11_trio_tulip"
  },
  {
   "id": "pkg12",
@@ -1030,7 +1101,7 @@
    "franc_merlot_reserve",
    "bouquet",
    "maia_oil_750",
-   "jar_honey"
+   "jar_haroset"
   ],
   "photo": "12_sip_of_serenity"
  },
@@ -1070,9 +1141,10 @@
    "mare_red",
    "tumbler_maia",
    "tumbler_maia",
-   "jar_honey"
+   "jar_haroset"
   ],
-  "photo": "15_red_red_wine"
+  "photo": "r_15_red_red_wine",
+  "render": true
  },
  {
   "id": "pkg16",

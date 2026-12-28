@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0c0b0b">
+  <title>בונים מארז · יקב טוליפ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Besley:wght@400..700&family=Noto+Sans+Hebrew:wdth,wght@62.5..100,300..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="preload" as="image" href="img/pkg/00_cover_mailer_fun_begins.jpg">
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+  </script>
+</head>
+<body data-step="intro">
+  <header class="top">
+    <a href="index.html" class="home" aria-label="לדף הבית"><img class="logo" src="img/logo.webp" alt="יקב טוליפ"></a>
+    <nav class="steps" id="steps" aria-label="שלבים">
+      <button data-step="intro">תקציב וכמות</button>
+      <button data-step="suggest">בוחרים מארז</button>
+      <button data-step="build">התאמה ושליחה</button>
+    </nav>
+    <div class="top-budget" id="topBudget"></div>
+  </header>
+
+  <main id="layout" data-step="intro">
+    <section class="page" id="page"></section>
+
+    <section class="stage-wrap" id="stageWrap" aria-label="הדמיה של המארז">
+      <div id="stage3d" class="layer"></div>
+      <div id="stagePhoto" class="layer" hidden></div>
+      <div class="stage-caption" id="stageCaption"></div>
+      <div class="stage-tools" id="stageTools">
+        <button data-view="photo" hidden>צילום מהקטלוג</button>
+        <button data-view="3d" hidden>חזרה להדמיה</button>
+        <button data-act="front" hidden>מבט מלפנים</button>
+      </div>
+      <div class="busy" id="busy" hidden>מסדרים את המארז…</div>
+    </section>
+    <aside class="tray" id="panelStart" aria-label="מוצרים להוספה"></aside>
+    <aside class="side" id="panelEnd" aria-label="המארז שלכם"></aside>
+  </main>
+
+  <div class="tooltip" id="tooltip" hidden></div>
+  <div class="pop" id="pop" role="dialog" aria-label="פריט במארז" hidden></div>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="loading" id="loading">טוען…</div>
+
+  <script src="js/engine.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

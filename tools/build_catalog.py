@@ -70,21 +70,21 @@ BOX_DISPLAY = {
 # The 17 boxes of the Rosh Hashana 2026 B2B catalog (wiki: products/gift_boxes/catalog_rosh_hashana_2026_b2b.md).
 # They are the real, photographed boxes. The engine uses them as the capacity of each box type.
 PACKAGES = [
-    ("pkg01", "Festive Mood", "tulip_small", ["white_franc_375", "jar_honey", "choc_hazelnut"], "01_festive_mood"),
+    ("pkg01", "Festive Mood", "tulip_small", ["white_franc_375", "jar_haroset", "choc_hazelnut"], "01_festive_mood"),
     ("pkg02", "One For Luck", "tulip_single", ["cabernet", "choc_bar"], "02_one_for_luck"),
     ("pkg03", "The Classic", "tulip_double", ["white_tulip", "cabernet"], "03_the_classic"),
-    ("pkg04", "Pure Delight", "tulip_double", ["white_franc", "bouquet", "jar_honey"], "04_pure_delight"),
+    ("pkg04", "Pure Delight", "tulip_double", ["white_franc", "bouquet", "jar_haroset"], "04_pure_delight"),
     ("pkg05", "Holiday Goodies", "tulip_double", ["espero_red", "choc_hazelnut", "choc_dark_salt"], "05_holiday_goodies"),
-    ("pkg06", "Holiday Spirit", "tulip_double", ["petite_sirah", "maia_oil_250", "choc_hazelnut", "jar_honey"], "06_holiday_spirit"),
-    ("pkg07", "Northern Flavors", "tulip_double", ["espero_red", "jar_honey", "maia_oil_750"], "07_northern_flavors"),
+    ("pkg06", "Holiday Spirit", "tulip_double", ["petite_sirah", "maia_oil_250", "choc_dark_salt", "jar_haroset"], "06_holiday_spirit"),
+    ("pkg07", "Northern Flavors", "tulip_double", ["espero_red", "jar_haroset", "maia_oil_750"], "07_northern_flavors"),
     ("pkg08", "המארז החברתי", "tulip_double", ["cabernet", "maia_oil_750", "coasters", "hamsa"], "08_hamaraz_hachevrati"),
     ("pkg09", "Gin Time", "tulip_triple", ["gin", "tumbler_plain", "tumbler_plain", "tonic", "tonic"], "09_gin_time"),
     ("pkg10", "Kitchen Aid", "tulip_double", ["cabernet", "maia_oil_750", "jar_spices", "spoons"], "10_kitchen_aid"),
-    ("pkg11", "Trio of Hope", "tulip_triple", ["espero_red", "espero_white", "espero_rose"], "11_trio_of_hope"),
-    ("pkg12", "Sip of Serenity", "tulip_triple", ["franc_merlot_reserve", "bouquet", "maia_oil_750", "jar_honey"], "12_sip_of_serenity"),
+    ("pkg11", "Trio Tulip", "tulip_triple", ["white_tulip", "cabernet", "white_franc"], "11_trio_tulip"),
+    ("pkg12", "Sip of Serenity", "tulip_triple", ["franc_merlot_reserve", "bouquet", "maia_oil_750", "jar_haroset"], "12_sip_of_serenity"),
     ("pkg13", "All You Need", "tulip_triple", ["espero_white", "grinder", "jar_spices", "jar_spices", "maia_oil_250", "spoons"], "13_all_you_need"),
     ("pkg14", "Culinary Trio", "maia_double", ["mare_pink", "maia_oil_250", "jar_spices"], "14_culinary_trio"),
-    ("pkg15", "Red Red Wine", "maia_double", ["mare_red", "tumbler_maia", "tumbler_maia", "jar_honey"], "15_red_red_wine"),
+    ("pkg15", "Red Red Wine", "maia_double", ["mare_red", "tumbler_maia", "tumbler_maia", "jar_haroset"], "15_red_red_wine"),
     ("pkg16", "Maia's Flag", "maia_single", ["mare_nostrum"], "16_maias_flag"),
     ("pkg17", "Power Couple", "maia_double", ["mare_red", "mare_white"], "17_power_couple"),
 ]
@@ -130,7 +130,7 @@ ADDONS = {
 # Measured sizes from Tulip's document "מידות מארזים ותוויות" (3.12.2026). They win over the sheet.
 # Wine series: (height, base diameter). Boxes: (height, width, depth).
 SERIES = {
-    "tulip": (32, 7), "espero": (32, 7), "reserve": (30, 8.5), "black": (31, 7.5),
+    "tulip": (32, 7), "espero": (32, 7), "reserve": (29.2, 8.7), "black": (31, 7.5),
     "small": (24, 5.7), "maia": (29, 7.5), "nostrum": (29, 7.5),
 }
 WINE_SERIES = {
@@ -140,9 +140,40 @@ WINE_SERIES = {
     "black_tulip": "black", "white_franc_375": "small", "cabernet_375": "small",
     "mare_white": "maia", "mare_pink": "maia", "mare_red": "maia", "mare_nostrum": "nostrum",
 }
+# maia_double height: 33 cm from the printer dieline (Elinor, 2026-12-14).
+# Boxes with real face textures cut from the printer dielines: img/tex/box_<id>_{front,back,left,right}.jpg
+# 2026-12-15 (Ofir's files): tulip_single 7.8 x 7.8 x 32.3, bags measured from fold lines
+# (body height = top turn-over fold to bottom fold), reserve bottle from the Vetrobalsamo drawing (29.2 x 8.7).
+DIELINE_FACES = {"tulip_double", "maia_double", "tulip_single", "tulip_triple", "bag_single", "bag_double"}
+
 BOX_SIZES = {
-    "tulip_single": (32, 8, 8), "tulip_double": (33, 18, 9), "tulip_triple": (32, 29.5, 9.5),
-    "maia_single": (34, 9, 9), "maia_double": (34, 18, 9), "bag_single": (39.5, 9, 7.8),
+    "tulip_single": (32.3, 7.8, 7.8), "tulip_double": (33, 18, 9), "tulip_triple": (32, 29.5, 9.5),
+    "maia_single": (34, 9, 9), "maia_double": (33, 18, 9), "bag_single": (39.5, 9, 7.5),
+    "bag_double": (39, 22, 12),
+}
+
+
+# Add-on sizes from Elinor's mail of 24.12.2026: (height, diameter). They win over the sheet.
+ADDON_SIZES = {"jar_haroset": (8.6, 6.7), "tumbler_maia": (11, 8), "tumbler_plain": (11, 8)}
+# Not offered for now (Elinor, 24.12.2026). The page hides these products and the catalog boxes that hold them.
+# The boxes stay in the data because they show what fits in each box type.
+# The other eight are not in the Pesach 2027 catalog (Elinor's reply of 24.12.2026) and have no photo.
+PAUSED = {"jar_honey", "unfold_red", "oil_jug_500", "jar_tea", "crusher", "knife", "stem_glass", "markers", "tea_spoon"}
+ADDON_GRAMS = {"jar_haroset": 220}  # the new Pesach jar. The sheet still has the old 240 g jar.
+TEMP_PRICE = {"jar_haroset"}  # the sheet price is for the old jar. The page says that the price is not final.
+# Charoset replaces honey in these boxes (Elinor, 24.12.2026). The catalog photos show honey, so the page uses a render
+# (img/pkg/r_<photo>.jpg, made with dev/studio.html) until Elinor sends the new photo.
+# Her photos of 28.12.2026 cover boxes 1 to 13. Box 13 (All You Need) now shows a Tulip Chardonnay, which is not in the price sheet:
+# the page keeps the old photo and Espero White until Tulip gives the price.
+RENDERED = {"pkg15"}
+# A customer chooses a series and changes the wine inside it. All wines of a series must have the same price.
+WINE_CHOICE = {
+    "tulip": ("סדרת טוליפ", {"white_tulip": "וויט טוליפ", "white_franc": "וויט פרנק", "cabernet": "קברנה", "petite_sirah": "פטיט סירה"}),
+    "espero": ("סדרת אספרו", {"espero_red": "אדום", "espero_white": "לבן", "espero_rose": "רוזה"}),
+    "reserve": ("סדרת רזרב", {"franc_merlot_reserve": "פרנק מרלו", "syrah_reserve": "סירה", "net_sb": "נט סוביניון בלאן"}),
+    "mare": ("סדרת מארה", {"mare_red": "רד", "mare_white": "וויט", "mare_pink": "פינק"}),
+    "pg_barrel": ("פלייגראונד חבית", {"pg_grenache": "גרנאש בלאן", "pg_roussanne": "רוסאן"}),
+    "small": ("בקבוק 375 מ\"ל", {"white_franc_375": "וויט פרנק", "cabernet_375": "קברנה"}),
 }
 
 
@@ -200,6 +231,16 @@ def main():
         if c["kind"] == "wine" and c["id"] in WINE_SERIES:
             h, dia = SERIES[WINE_SERIES[c["id"]]]
             c.update(h=h, w=dia, d=dia, sizeSource="doc-2026-12")
+        if c["id"] in ADDON_SIZES:
+            h, dia = ADDON_SIZES[c["id"]]
+            c.update(h=h, w=dia, d=dia, sizeSource="mail-2026-12-24")
+        if c["id"] in ADDON_GRAMS:
+            c["g"] = ADDON_GRAMS[c["id"]]
+        if c["id"] in TEMP_PRICE:
+            c["tempPrice"] = True
+        for sid, (sname, wines) in WINE_CHOICE.items():
+            if c["id"] in wines:
+                c.update(series=sid, seriesName=sname, short=wines[c["id"]])
         if c["kind"] == "box" and c["id"] in BOX_SIZES:
             h, w, d = BOX_SIZES[c["id"]]
             c.update(h=h, w=w, d=d, sizeSource="doc-2026-12")
@@ -207,15 +248,24 @@ def main():
                 n = len(c["slots"])
                 c["slots"] = [[round(w / n, 2), d] for _ in range(n)]
 
+    for sid, (_, wines) in WINE_CHOICE.items():
+        if len({(prices[w]["max"], prices[w]["min"]) for w in wines}) != 1:
+            sys.exit(f"The wines of series {sid} do not have one price. Change WINE_CHOICE.")
+
     ids = {c["id"] for c in catalog}
     for pid, pname, box, items, photo in PACKAGES:
         missing = [i for i in items + [box] if i not in ids]
         if missing:
             unknown.append(("package " + pid, missing)); continue
-        catalog.append({"id": pid, "kind": "package", "name": pname, "boxId": box, "items": items, "photo": photo})
+        catalog.append({"id": pid, "kind": "package", "name": pname, "boxId": box, "items": items,
+                        "photo": "r_" + photo if pid in RENDERED else photo, **({"render": True} if pid in RENDERED else {})})
     for c in catalog:
+        if c["id"] in PAUSED or PAUSED & set(c.get("items", [])):
+            c["paused"] = True
         if (ROOT / f"img/real/{c['id'] if c['kind'] != 'box' else 'box_' + c['id']}.jpg").exists():
             c["realImg"] = True
+        if c["id"] in DIELINE_FACES:
+            c["faces"] = True
 
     (ROOT / "data").mkdir(exist_ok=True)
     (ROOT / "private").mkdir(exist_ok=True)

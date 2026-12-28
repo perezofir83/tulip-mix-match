@@ -1,6 +1,9 @@
-private/
+private
 dev/outbox/
 img/raw/
 .DS_Store
 __pycache__/
 .claude/
+agent/outbox/
+.mcp.json
+agent/site/

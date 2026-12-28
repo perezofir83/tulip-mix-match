@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><base href="../"><title>Studio check</title>
+<!-- Dev page: draws any box and items. studio.html?box=tulip_double&items=cabernet,jar_honey&w=1200&h=800 ; add &save=name to post the picture -->
+<style>body{margin:0;background:#333}#s{position:relative}canvas{display:block;width:100%;height:100%}</style><div id="s"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import { Stage } from './js/scene.js'; import { setLabels } from './js/models.js';
+const q = new URLSearchParams(location.search), el = document.getElementById('s'); el.style.width = (q.get('w') || 1200) + 'px'; el.style.height = (q.get('h') || 800) + 'px';
+const [cat, lab] = await Promise.all(['data/catalog.json', 'data/labels.json'].map((u) => fetch(u).then((r) => r.json()))); setLabels(lab);
+const byId = Object.fromEntries(cat.map((i) => [i.id, i])); window.byId = byId; window.cat = cat;
+const stage = window.stage = new Stage(el, { byId });
+window.go = async (box, items, n = 48) => { await stage.show(byId[box] || null, items.map((id, i) => ({ key: id + '#' + i, id })), false); return stage.picture(n); };
+window.post = async (name, box, items, n) => { const d = await go(box, items, n); return (await fetch('/__shot?name=' + name, { method: 'POST', body: d })).text(); };
+if (q.get('items') || q.get('box')) await go(q.get('box'), (q.get('items') || '').split(',').filter(Boolean));
+document.title = 'ready';
+</script>

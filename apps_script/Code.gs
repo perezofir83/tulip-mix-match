@@ -30,7 +30,7 @@ var Engine = (function () {
   }
 
   function isWine(it) { return it.kind === 'wine'; }
-  function isItem(it) { return it.kind === 'wine' || it.kind === 'addon'; }
+  function isItem(it) { return (it.kind === 'wine' || it.kind === 'addon') && !it.paused; } // paused = not offered now
   function packagesOf(catalog, boxId) {
     return catalog.filter(function (p) { return p.kind === 'package' && p.boxId === boxId; });
   }
@@ -219,7 +219,7 @@ var Engine = (function () {
     var m = byId(catalog);
     var fitting = [];
     catalog.forEach(function (p) {
-      if (p.kind !== 'package') return;
+      if (p.kind !== 'package' || p.paused) return;
       var unit = unitCost(prices, req.qty, m[p.boxId], p.items.map(function (id) { return m[id]; }));
       if (unit <= req.budget) fitting.push({ p: p, unit: unit });
     });
@@ -229,13 +229,106 @@ var Engine = (function () {
     });
   }
 
+  /* ---------------- ways to finish a box ---------------- */
+
+  // The wines of one series count as the same choice, because the customer changes them in one click.
+  function choiceKey(boxId, items) {
+    return boxId + ':' + items.map(function (i) { return i.series || i.id; }).sort().join(',');
+  }
+  // Tulip puts these in a box in pairs. A suggestion never has one glass, and each winery gets its own glass.
+  var GLASS = { tumbler_plain: 'tulip', tumbler_maia: 'maia' };
+  // What a suggestion adds. The customer can still build other boxes by hand.
+  function suitsBox(box, it) {
+    if (GLASS[it.id]) return GLASS[it.id] === box.brand;
+    return !(isWine(it) && it.ml < 400) || box.id === 'tulip_small'; // 375 ml bottles go in the small-bottle box only
+  }
+  // A box looks empty with fewer products than the smallest catalog box of its kind.
+  function leastIn(catalog, box) {
+    if ((box.slots || []).length === 1) return 1; // one bottle alone in a one-bottle box is a complete gift
+    return Math.min.apply(null, packagesOf(catalog, box.id).map(function (p) { return p.items.length; }));
+  }
+
+  // Finished boxes inside the budget, always with a wine. They start from the customer's box.
+  // First: keep every product. If there are not enough: change one product, then keep the wines only, then a new box.
+  // req.skip = keys that the customer already saw. rnd = a random source (for tests).
+  function complete(catalog, prices, req, rnd) {
+    rnd = rnd || Math.random;
+    var m = byId(catalog), now = (req.items || []).map(function (id) { return m[id]; }).filter(function (i) { return i && isItem(i); });
+    var pool = catalog.filter(isItem), all = realBoxes(catalog), seen = {}, out = [];
+    var here = m[req.boxId], boxes = all;
+    (req.skip || []).forEach(function (k) { seen[k] = 1; });
+    if (now.length) seen[choiceKey(req.boxId, now)] = 1;
+    var pick = function (list) { return list[Math.floor(rnd() * list.length)]; };
+    var shuffled = function (list) {
+      var a = list.slice();
+      for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+      return a;
+    };
+    var without = function (list, k) { return list.filter(function (_, i) { return i !== k; }); };
+    var starts = [function () { return now; }];
+    if (now.length > 1) starts.push(function () { return without(now, Math.floor(rnd() * now.length)); });
+    if (now.some(isWine) && !now.every(isWine)) starts.push(function () { return now.filter(isWine); });
+    if (now.length) starts.push(function () { return []; });
+
+    function build(box, base) {
+      var items = base.slice(), cost = unitCost(prices, req.qty, box, items);
+      if (cost > req.budget || (items.length && !canHold(catalog, box, items))) return null;
+      var has = function (id) { return items.filter(function (i) { return i.id === id; }).length; };
+      var add = function (list) {
+        for (var i = 0; i < list.length; i++) {
+          var it = list[i], more = GLASS[it.id] ? [it, it].slice(has(it.id)) : [it];
+          if (!more.length || has(it.id) >= (it.id === 'tonic' ? 2 : 1) + (GLASS[it.id] ? 1 : 0) || !suitsBox(box, it)) continue;
+          var next = items.concat(more), c = price(prices, it.id, PRICE_TIER) * more.length;
+          if (cost + c > req.budget) continue;
+          if (it.kind === 'addon' && ruleProblems(box, next, {}).length) continue; // for example tonic without gin
+          if (!canHold(catalog, box, next)) continue;
+          items = next; cost += c;
+          return true;
+        }
+        return false;
+      };
+      if (has('tonic') && !has('gin') && !add([m.gin])) return null;
+      if (!items.some(isWine) && !add(shuffled(pool.filter(isWine)))) return null;
+      while (add(shuffled(pool))) { /* until nothing else fits the box or the budget */ }
+      if (items.length < leastIn(catalog, box) || !items.every(function (i) { return suitsBox(box, i); })) return null;
+      return check(catalog, box, items, { complete: true }).ok ? { box: box, items: items, use: cost / req.budget } : null;
+    }
+
+    for (var s = 0; s < starts.length && out.length < 3; s++) {
+      var found = [];
+      for (var t = 0; t < 90; t++) {
+        var r = build(t % 2 && boxes.indexOf(here) >= 0 ? here : pick(boxes), starts[s]());
+        if (!r) continue;
+        r.key = choiceKey(r.box.id, r.items);
+        if (seen[r.key]) continue;
+        seen[r.key] = 1; found.push(r);
+      }
+      found.sort(function (a, b) { return b.use - a.use; });
+      found = found.slice(0, Math.max(6, Math.ceil(found.length / 2))); // the ones that use the budget well
+      while (found.length && out.length < 3) {
+        // the next one shares as little as possible with the ones that are already chosen
+        var best = 0, low = Infinity;
+        found.forEach(function (f, i) {
+          var same = out.reduce(function (n, o) {
+            return n + (o.box === f.box ? 1 : 0) + f.items.filter(function (x) { return now.indexOf(x) < 0 && o.items.some(function (y) { return (x.series || x.id) === (y.series || y.id); }); }).length;
+          }, 0) - f.use + rnd() * 0.3;
+          if (same < low) { low = same; best = i; }
+        });
+        out.push(found.splice(best, 1)[0]);
+      }
+    }
+    return out.map(function (o) {
+      return { boxId: o.box.id, items: o.items.map(function (i) { return i.id; }), key: o.key, budgetPct: Math.round(20 * o.use) * 5 };
+    });
+  }
+
   function round2(n) { return Math.round(n * 100) / 100; }
 
   return {
     VAT: VAT, MIN_QTY: MIN_QTY, PRICE_TIER: PRICE_TIER,
     byId: byId, realBoxes: realBoxes, packagesOf: packagesOf, ruleProblems: ruleProblems, blocking: blocking,
     fit: fit, check: check, canHold: canHold, candidates: candidates, swapTarget: swapTarget,
-    unitCost: unitCost, evaluate: evaluate, quote: quote, suggest: suggest
+    unitCost: unitCost, evaluate: evaluate, quote: quote, suggest: suggest, complete: complete
   };
 })();
 
@@ -334,6 +427,9 @@ function handle_(body) {
 
   switch (body.action) {
     case 'suggest': return { suggestions: Engine.suggest(cat, prices, req) };
+    case 'complete':
+      req.skip = (body.skip || []).slice(0, 60).map(String);
+      return { options: Engine.complete(cat, prices, req) };
     case 'evaluate': return Engine.evaluate(cat, prices, req);
     case 'quote': return Engine.quote(cat, prices, req);
     case 'submit': return submit_(cat, prices, req, body);

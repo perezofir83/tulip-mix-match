@@ -24,6 +24,7 @@ function api(body) {
   const prices = load('private/prices.json');
   switch (body.action) {
     case 'suggest': return { suggestions: Engine.suggest(catalog, prices, body) };
+    case 'complete': return { options: Engine.complete(catalog, prices, body) };
     case 'evaluate': return Engine.evaluate(catalog, prices, body);
     case 'quote': return Engine.quote(catalog, prices, body);
     case 'submit': {
@@ -48,7 +49,8 @@ http.createServer((req, res) => {
       const b64 = data.replace(/^data:image\/\w+;base64,/, '');
       const out = process.env.SHOT_DIR || path.join(ROOT, 'dev/outbox');
       fs.mkdirSync(out, { recursive: true });
-      const f = path.join(out, `shot-${Date.now()}.png`);
+      const nm = (new URL(req.url, 'http://x').searchParams.get('name') || `shot-${Date.now()}`).replace(/[^a-z0-9_-]/gi, '');
+      const f = path.join(out, nm + (data.startsWith('data:image/jpeg') ? '.jpg' : '.png'));
       fs.writeFileSync(f, Buffer.from(b64, 'base64'));
       res.writeHead(200); res.end(f);
     });
@@ -78,7 +80,7 @@ http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p.endsWith('/')) p += 'index.html';
   const f = path.join(ROOT, p);
-  if (!f.startsWith(ROOT) || f.includes(`${path.sep}private${path.sep}`) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) {
+  if (!f.startsWith(ROOT) || /[\\/](private|\.git)([\\/]|$)/i.test(f.slice(ROOT.length)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) {
     res.writeHead(404); res.end('not found'); return;
   }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' });

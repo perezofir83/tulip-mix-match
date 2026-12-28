@@ -75,7 +75,7 @@ function nameLabel(text, bg = '#f1efea') {
   return canvas(640, 420, (g, w, h) => {
     g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = '#2b2a28'; g.textAlign = 'center'; g.direction = 'rtl';
     const words = text.replace(/\s\d+ מ"ל/, '').split(' '), lines = [''];
-    g.font = '600 74px "Noto Sans Hebrew", Arial';
+    g.font = '700 74px "Tulip Narrow", Arial';
     words.forEach((x) => { const t = (lines[lines.length - 1] + ' ' + x).trim(); if (g.measureText(t).width > w * 0.8 && lines[lines.length - 1]) lines.push(x); else lines[lines.length - 1] = t; });
     lines.forEach((l, i) => g.fillText(l, w / 2, h / 2 + 26 + (i - (lines.length - 1) / 2) * 88));
   });
@@ -386,7 +386,7 @@ function oilJug(item) {
 function markers(item) {
   const g = group(slab(item.w, item.h, 0.12, 0.05, std({ color: 0xefeeea, roughness: 0.7 }))), cols = [0xc2452f, 0x2f6f8f, 0xd9a02b, 0x4d8050, 0x8a4f86, 0x35322f];
   cols.forEach((c, i) => g.add(mesh(new THREE.TorusGeometry(0.78, 0.17, 14, 40), std({ color: c, roughness: 0.45 }), ((i % 3) - 1) * 2.2, 3.1 + Math.floor(i / 3) * 2.4, 0.2)));
-  g.add(face(std({ map: canvas(600, 130, (c, w, h) => { c.fillStyle = '#efeeea'; c.fillRect(0, 0, w, h); c.fillStyle = '#2b2a28'; c.font = '600 72px "Noto Sans Hebrew", Arial'; c.textAlign = 'center'; c.fillText('מסמני כוסות', w / 2, 90); }), roughness: 0.7 }), 5.6, 1.2, 0, 8.6, 0.075));
+  g.add(face(std({ map: canvas(600, 130, (c, w, h) => { c.fillStyle = '#efeeea'; c.fillRect(0, 0, w, h); c.fillStyle = '#2b2a28'; c.font = '600 72px "Tulip Narrow", Arial'; c.textAlign = 'center'; c.fillText('מסמני כוסות', w / 2, 90); }), roughness: 0.7 }), 5.6, 1.2, 0, 8.6, 0.075));
   return g;
 }
 

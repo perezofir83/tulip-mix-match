@@ -67,7 +67,7 @@ async function boot() {
   [catalog] = await Promise.all([
     fetch('data/catalog.json').then((r) => r.json()),
     fetch('data/labels.json').then((r) => r.json()).then(setLabels),
-    Promise.race([document.fonts.load('700 40px "Noto Sans Hebrew"', 'טוליפ'), new Promise((r) => setTimeout(r, 1500))]),
+    Promise.race([document.fonts.load('700 40px "Tulip Narrow"', 'טוליפ'), new Promise((r) => setTimeout(r, 1500))]),
   ]);
   byId = Engine.byId(catalog);
   boxes = Engine.realBoxes(catalog);

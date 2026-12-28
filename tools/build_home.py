@@ -26,9 +26,9 @@ QA = [
 ]
 img = lambda n: f'img/pkg/{n}.jpg'
 HEAD = '''<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0c0b0b"><title>{t}</title><meta name="description" content="מארזי שי לעסקים מיקב טוליפ: יין, שמן זית, שוקולד ותבלינים. מ־20 מארזים. בוחרים מארז מוכן או בונים לבד, ושולחים בקשה בוואטסאפ או במייל.">
+<meta name="theme-color" content="#ffffff"><title>{t}</title><meta name="description" content="מארזי שי לעסקים מיקב טוליפ: יין, שמן זית, שוקולד ותבלינים. מ־20 מארזים. בוחרים מארז מוכן או בונים לבד, ושולחים בקשה בוואטסאפ או במייל.">
 <script>if (/[#&](box|pkg)=/.test(location.hash)) location.replace('build.html' + location.hash); // a link from an AI agent goes to the builder</script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Besley:wght@400..700&family=Noto+Sans+Hebrew:wdth,wght@62.5..100,300..800&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/home.css"></head><body class="{c}">
+<link rel="preload" as="font" type="font/woff2" href="fonts/tulip-narrow-bold.woff2" crossorigin><link rel="stylesheet" href="css/home.css"></head><body class="{c}">
 <header><a href="#top"><img src="img/logo.webp" alt="יקב טוליפ"></a><nav><a href="#occasions">למי המתנה</a><a href="#boxes">מארזים</a><a href="#build">לבנות מארז</a><a href="#questions">שאלות</a></nav><a class="tel" href="tel:049830573" dir="ltr">04-9830573</a><a class="btn line mailto" href="mailto:tulip@tulip-winery.co.il">במייל</a><a class="btn wa" href="https://wa.me/972559278316">בקשה בוואטסאפ</a></header><main id="top">'''
 OPTS = ''.join(f'<option>{p["name"]}</option>' for p in pk)
 FOOT = '''<section class="ask" id="ask"><div><h2>שולחים בקשה, ומקבלים הצעה מאדם</h2><p>בוחרים מה שכבר ידוע. ההודעה נכתבת לבד, ואפשר לשנות אותה.</p>

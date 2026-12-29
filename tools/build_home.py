@@ -39,8 +39,13 @@ FOOT = '''<section class="ask" id="ask"><div><h2>שולחים בקשה, ומקב
 BUILD = '''<section class="build" id="build"><div><h2>אני רוצה להרכיב מארז בעצמי</h2><ol><li>רשמו תקציב וכמות מארזים</li><li>בחרו קופסה</li><li>הוסיפו יין ומוצרים בעצמכם!</li></ol>
 <form id="goBuild" action="build.html"><div class="pair even"><label>תקציב למארז, ₪ + מע"מ<input name="budget" type="number" inputmode="numeric" min="40" max="5000" value="150"></label><label>כמה מארזים<input name="qty" type="number" inputmode="numeric" min="20" max="20000" value="50"></label></div><button class="btn">להתחיל להרכיב</button></form></div>
 <a href="build.html#own=1" class="shot"><img src="img/builder.jpg" alt="בונה המארזים של טוליפ" loading="lazy"></a></section>'''
-def qa(open_first=True):
-    return '<section class="qs" id="questions"><h2>מה כדאי לדעת לפני שמזמינים</h2><div>' + ''.join(f'<details{" open" if i == 0 and open_first else ""}><summary>{q}</summary><p>{a}</p></details>' for i, (q, a, _) in enumerate(QA)) + '</div></section>'
+# Layout 1 (Ofir, 29 Dec 2026): every answer is open, in four topics. js/ask.js folds the answers on a phone only, so a machine always reads them all.
+TOPICS = [('המארז', (0, 3, 6)), ('מחיר והזמנה', (1, 2, 7)), ('משלוח', (4, 5)), ('טוליפ', (8, 9))]
+assert sorted(i for _, ks in TOPICS for i in ks) == list(range(len(QA))), 'each question belongs to one topic'
+def qa():
+    cols = ''.join(f'<div><h3>{t}</h3>' + ''.join(f'<details open><summary>{QA[k][0]}</summary><p>{QA[k][1]}</p></details>' for k in ks) + '</div>' for t, ks in TOPICS)
+    data = {'@context': 'https://schema.org', '@type': 'FAQPage', 'inLanguage': 'he', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a, _ in QA]}
+    return f'<section class="qs" id="questions"><h2>מה כדאי לדעת לפני שמזמינים</h2><div class="topics">{cols}</div></section><script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script>'
 def card(p, more=False):
     link = f"build.html#pkg={p['id']}"
     sim = '<span class="sim">הדמיה</span>' if p.get('render') else ''  # no photo of this box yet

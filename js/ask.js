@@ -31,3 +31,11 @@ $('goBuild').addEventListener('submit', (e) => {
   const d = new FormData(e.target);
   location.href = `build.html#own=1&budget=${Number(d.get('budget'))}&qty=${Number(d.get('qty'))}`;
 });
+// Questions: always open on a computer, folded on a phone.
+const phone = matchMedia('(max-width:820px)');
+function fold() {
+  document.querySelectorAll('#questions details').forEach((d) => { d.open = !phone.matches; d.firstElementChild.tabIndex = phone.matches ? 0 : -1; });
+}
+document.querySelectorAll('#questions summary').forEach((s) => s.addEventListener('click', (e) => { if (!phone.matches) e.preventDefault(); }));
+phone.addEventListener('change', fold);
+fold();

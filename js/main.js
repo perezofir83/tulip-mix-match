@@ -7,13 +7,12 @@ const Engine = window.Engine;
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ils = (n) => '₪' + Math.round(n).toLocaleString('he-IL');
+const net = (n) => ils(n) + ' + מע"מ'; // every price and budget says it (Elinor, 29 Dec 2026)
 const fmt = (n) => Math.round(n * 10) / 10;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const STEPS = ['intro', 'suggest', 'build', 'done'];
 const STORE = 'tulip-mm-v4';
-// These have no product photo yet, so their model is a plain one.
-const SIM = new Set(['unfold_red', 'oil_jug_500', 'jar_tea', 'crusher', 'knife', 'stem_glass', 'markers', 'tea_spoon']);
 
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { /* blocked or broken storage: start fresh */ }
@@ -25,8 +24,7 @@ if (state.step === 'done' || !STEPS.includes(state.step)) state.step = 'intro';
 
 let catalog = [], byId = {}, boxes = [], stage = null;
 let evalRes = null, evalPending = false, evalSeq = 0;
-let suggestions = null, suggestFor = '';
-let evalItems = [];             // the items that evalRes speaks about
+let suggestions = null, built = [], suggestFor = '';
 let quoteRes = null, quoteKey = ''; // a price is shown only for the exact box it was made for
 let editingBudget = false, wantForm = false;
 let fitBudget = false;            // a box opened from the home page came without a budget: raise the budget to it once
@@ -59,8 +57,9 @@ function openLink() {
   return true;
 }
 
-/* ================================================================== product pictures (rendered in the same studio, dev/shots.html) */
-const pic = (it) => `<img src="img/shot/${it.id}.jpg" alt="" loading="lazy" width="360" height="450">`;
+/* ================================================================== product pictures: real photos (tools/make_photos.py). The boxes are renders (dev/shots.html) */
+const src = (id) => `img/${byId[id].kind === 'box' ? 'shot' : 'photo'}/${id}.jpg`;
+const pic = (it) => `<img src="${src(it.id)}" alt="" loading="lazy" width="360" height="450">`;
 
 /* ================================================================== boot */
 async function boot() {
@@ -163,7 +162,7 @@ async function show3d(animate) {
 
 function renderTopBudget() {
   $('#topBudget').innerHTML = state.step === 'intro' || state.step === 'done' ? '' :
-    `<b>${ils(state.budget)}</b> למארז · <b>${Number(state.qty).toLocaleString('he-IL')}</b> מארזים`;
+    `<b>${net(state.budget)}</b> למארז · <b>${Number(state.qty).toLocaleString('he-IL')}</b> מארזים`;
 }
 
 /* ================================================================== stage: real photos only */
@@ -185,7 +184,7 @@ function renderStage(animate = false) {
   $('[data-view="3d"]').hidden = !ph || !stage;
   if (ph) $('[data-act="front"]').hidden = true;
   $('#stagePhoto').hidden = !ph && !flat; $('#stage3d').hidden = ph || flat;
-  $('#stagePhoto').innerHTML = ph ? `<img src="img/pkg/${pkg.photo}.jpg" alt="${esc(pkg.name)}">` : flat ? `<div class="flat">${[state.boxId, ...state.items].map((id) => `<img src="img/shot/${id}.jpg" alt="${esc(byId[id].name)}">`).join('')}</div>` : '';
+  $('#stagePhoto').innerHTML = ph ? `<img src="img/pkg/${pkg.photo}.jpg" alt="${esc(pkg.name)}">` : flat ? `<div class="flat">${[state.boxId, ...state.items].map((id) => `<img src="${src(id)}" alt="${esc(byId[id].name)}">`).join('')}</div>` : '';
   $('#stageCaption').innerHTML = `<h2>${pkg && same ? esc(pkg.name) : ph ? `${esc(pkg.name)}, המארז המקורי` : 'המארז שלכם'}</h2>${ph ? '' : `<p>${stage ? 'גררו כדי לסובב. לחיצה על מוצר מוציאה אותו.' : 'אלה המוצרים שבחרתם.'}</p>`}`;
   $('#stage3d').setAttribute('role', 'img');
   $('#stage3d').setAttribute('aria-label', `${byId[state.boxId].name}: ${countNames(state.items) || 'ריק'}`);
@@ -198,9 +197,9 @@ function renderIntro() {
       <h1>בונים מארז שי לעסק</h1>
       <p>בוחרים מארז של טוליפ, מחליפים בו מוצרים ורואים אותו מיד.</p>
       <div class="asks">
-        <div class="ask"><label for="budgetIn">תקציב למארז, ₪</label>
+        <div class="ask"><label for="budgetIn">תקציב למארז, ₪ + מע"מ</label>
           <div class="count"><button type="button" data-b="10" aria-label="להעלות את התקציב ב־10 שקלים">+</button><input id="budgetIn" type="number" inputmode="numeric" min="40" max="5000" value="${state.budget}"><button type="button" data-b="-10" aria-label="להוריד את התקציב ב־10 שקלים">−</button></div>
-          <small>לפני מע"מ</small></div>
+          <small>כל המחירים באתר הם לפני מע"מ</small></div>
         <div class="ask"><label for="qtyIn">כמה מארזים</label>
           <div class="count"><button type="button" data-q="10" aria-label="עוד 10 מארזים">+</button><input id="qtyIn" type="number" inputmode="numeric" min="${Engine.MIN_QTY}" max="20000" value="${state.qty}"><button type="button" data-q="-10" aria-label="פחות 10 מארזים">−</button></div>
           <small>לפחות ${Engine.MIN_QTY}</small></div>
@@ -221,13 +220,18 @@ function renderIntro() {
 /* ================================================================== step 2: real catalog boxes */
 async function renderSuggest() {
   const pg = $('#page'), key = state.budget + ':' + state.qty;
-  const own = `<div class="own"><div><h3>לבנות מארז מאפס</h3><p>מתחילים מקופסה ריקה ובוחרים כל מוצר.</p></div><div class="own-acts"><button class="btn" id="surprise">להציע לי מארז</button><button class="btn dark" id="blank">להתחיל מקופסה ריקה</button></div></div>`;
+  const own = `<div class="own"><div><h3>להרכיב מארז מאפס</h3><p>מתחילים מקופסה ריקה ובוחרים כל מוצר.</p></div><div class="own-acts"><button class="btn" id="surprise">להציע לי מארז</button><button class="btn dark" id="blank">להתחיל מקופסה ריקה</button></div></div>`;
   if (!suggestions || suggestFor !== key) {
     pg.innerHTML = `<div class="choose"><div class="choose-head"><h2>מחפשים מארזים…</h2></div><div class="cards">${'<div class="card"><div class="wait"></div></div>'.repeat(3)}</div></div>`;
     try {
-      const got = (await api('suggest', { budget: state.budget, qty: state.qty })).suggestions;
+      const [a, b] = await Promise.all([api('suggest', { budget: state.budget, qty: state.qty }),
+        api('complete', { budget: state.budget, qty: state.qty, boxId: 'tulip_double', items: [], count: 6 })]);
+      const got = a.suggestions;
       if (key !== state.budget + ':' + state.qty) return;
       if (got.some((s) => !byId[s.packageId])) throw new Error('The price engine is older than this page. Deploy apps_script/Code.gs.');
+      const known = got.map((s) => Engine.choiceKey(s.boxId, s.items.map((id) => byId[id])));
+      built = b.options.filter((o) => !known.includes(o.key)).slice(0, Math.max(3, 6 - got.length));
+      if (got.length) built = built.filter((o) => o.range === 'in');
       suggestions = got; suggestFor = key;
     } catch (e) {
       if (state.step !== 'suggest') return;
@@ -237,12 +241,13 @@ async function renderSuggest() {
     }
   }
   if (state.step !== 'suggest') return;
-  const n = suggestions.length;
+  const n = suggestions.length + built.length, near = !suggestions.length && built.length && built[0].range !== 'in';
   pg.innerHTML = `<div class="choose">
-    <div class="choose-head"><h2>${n ? `${n === 1 ? 'מארז אחד' : n + ' מארזים'} עד ${ils(state.budget)}` : `אין מארז מוכן עד ${ils(state.budget)}`}</h2>
-      <button class="link" id="backIntro">לשנות תקציב או כמות</button></div>
+    <div class="choose-head"><h2>${near ? 'המארזים הכי קרובים לתקציב' : n ? `${n === 1 ? 'מארז אחד' : n + ' מארזים'} סביב ${ils(state.budget)}` : `אין מארז סביב ${ils(state.budget)}`}</h2>
+      <button class="link" id="backIntro">לשנות תקציב או כמות</button>${n && !near ? `<p>המחיר של כל מארז: ${ils(Math.max(0, state.budget - Engine.SLACK))} עד ${net(state.budget + Engine.SLACK)}.</p>` : ''}</div>
     <div class="cards">${suggestions.map((s, i) => { const p = byId[s.packageId]; return `<button class="card" data-i="${i}">
-      <img src="img/pkg/${p.photo}.jpg" alt="" ${i > 2 ? 'loading="lazy"' : ''}>${p.render ? '<span class="sim">הדמיה</span>' : ''}<h3>${esc(p.name)}</h3><p>${esc(countNames(p.items))}</p></button>`; }).join('')}</div>
+      <img src="img/pkg/${p.photo}.jpg" alt="" ${i > 2 ? 'loading="lazy"' : ''}>${p.render ? '<span class="sim">הדמיה</span>' : ''}<h3>${esc(p.name)}</h3><p>${esc(countNames(p.items))}</p></button>`; }).join('')}${built.map((o, i) => `<button class="card" data-b="${i}">
+      <span class="lineup${o.items.length > 3 ? ' two' : ''}" style="--n:${o.items.length > 3 ? Math.ceil(o.items.length / 2) : o.items.length}">${o.items.map((id) => `<img src="${src(id)}" alt="">`).join('')}</span><h3>הרכבנו לתקציב שלכם</h3><p>${esc(countNames(o.items))} · ${esc(byId[o.boxId].name)}</p></button>`).join('')}</div>
     ${own}</div>`;
   $('#backIntro').onclick = () => go('intro');
   const start = (o) => {
@@ -251,6 +256,7 @@ async function renderSuggest() {
   };
   $('#surprise').onclick = () => { start({ items: [], pkgId: null }); loadIdeas(); };
   $('#blank').onclick = () => start({ items: [], pkgId: null, tab: 'boxes' });
+  pg.querySelectorAll('.card[data-b]').forEach((c) => (c.onclick = () => { const o = built[+c.dataset.b]; start({ pkgId: null, boxId: o.boxId, items: o.items.slice() }); }));
   pg.querySelectorAll('[data-i]').forEach((c) => (c.onclick = () => { const s = suggestions[+c.dataset.i]; start({ pkgId: s.packageId, boxId: s.boxId, items: s.items.slice() }); }));
 }
 
@@ -287,7 +293,7 @@ let trayKey = '';
 function renderCatalog() {
   const tab = state.tab, el = $('#panelStart'), key = tab + state.filter, old = el.querySelector('.shelf'), at = old && trayKey === key ? old.scrollLeft : 0;
   const focus = el.contains(document.activeElement) ? document.activeElement.dataset : null;
-  const fsel = focus && ['id', 'tab', 'filter', 'box'].filter((k) => focus[k]).map((k) => `[data-${k}="${focus[k]}"]`)[0];
+  const fsel = focus && ['id', 'tab', 'filter', 'box', 'series'].filter((k) => focus[k]).map((k) => `[data-${k}="${focus[k]}"]`)[0];
   el.innerHTML = `<div class="tray-head">
       <div class="tabs">${[['wines', 'יינות'], ['addons', 'מוצרים נלווים'], ['boxes', 'קופסאות']].map(([k, t]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>
       ${tab === 'wines' ? `<div class="filters">${Object.entries(FILTERS).map(([k, [t]]) => `<button data-filter="${k}" class="${state.filter === k ? 'on' : ''}" aria-pressed="${state.filter === k}">${t}</button>`).join('')}</div>` : ''}
@@ -300,53 +306,64 @@ function renderCatalog() {
     if (t.dataset.tab) { state.tab = t.dataset.tab; save(); renderCatalog(); renderRoom(); }
     if (t.dataset.filter) { state.filter = t.dataset.filter; save(); renderCatalog(); }
     if (t.dataset.box) switchBox(t.dataset.box);
-    if (t.dataset.id) { const o = t.dataset.grow && growFor(t.dataset.id); if (o) askGrow(t.dataset.id, o, t.dataset.idx != null ? +t.dataset.idx : null, t); else if (t.dataset.idx != null) swap(t.dataset.id, +t.dataset.idx); else add(t.dataset.id); }
+    if (t.dataset.series) askWine(t.dataset.series, t);
+    else if (t.dataset.id) want(t.dataset.id, t);
   };
 }
 
-function itemTiles() {
-  const kind = state.tab === 'wines' ? 'wine' : 'addon';
-  const cand = Engine.candidates(catalog, state.boxId, state.items);
-  const over = new Set(evalRes ? evalRes.overItems : []);
-  const counts = {}; state.items.forEach((id) => (counts[id] = (counts[id] || 0) + 1));
-  const list = catalog.filter((i) => i.kind === kind && !i.paused && (kind !== 'wine' || FILTERS[state.filter][1](i))).map((it, i) => {
-    const c = cand[it.id], canAdd = c && c.ok && !over.has(it.id), sw = canAdd ? null : swapAt(it.id), gr = canAdd ? null : growFor(it.id);
-    return { it, i, canAdd, sw, gr, why: c && !c.ok ? c.why : evalPending ? 'בודקים…' : 'חורג מהתקציב.' };
-  });
-  // what the customer can use now comes first; the order stays the same inside each group
-  list.sort((a, b) => ((a.canAdd || a.gr || a.sw != null) ? 0 : 1) - ((b.canAdd || b.gr || b.sw != null) ? 0 : 1) || (SIM.has(a.it.id) - SIM.has(b.it.id)) || a.i - b.i);
-  if (kind === 'wine') return wineTiles(list, counts);
-  return list.map(({ it, canAdd, sw, gr, why }) => `<button class="tile" data-id="${it.id}" ${sw != null ? `data-idx="${sw}"` : ''} ${gr ? 'data-grow="1"' : ''} ${canAdd || gr || sw != null ? '' : 'disabled'}>
-      <span class="pic">${pic(it)}${counts[it.id] ? `<span class="in">${counts[it.id] > 1 ? counts[it.id] + ' ' : ''}במארז</span>` : ''}${SIM.has(it.id) ? '<span class="sim">הדמיה כללית</span>' : ''}${canAdd || gr ? '<span class="act">להוסיף</span>' : sw != null ? '<span class="act">להחליף</span>' : ''}</span>
-      <span class="nm">${esc(it.name)}</span>
-      <span class="meta">${canAdd ? sizeLine(it) : gr ? 'בקופסה גדולה יותר' : sw != null ? `במקום ${esc(byId[state.items[sw]].name)}` : esc(why)}</span>
-    </button>`).join('');
+// What a click on this product does: add it, or ask (a bigger box, or what goes out). It never replaces a product by itself.
+function wayIn(id) {
+  const box = byId[state.boxId], now = state.items.map((x) => byId[x]), stop = Engine.blocking(box, now.concat([byId[id]]));
+  if (!stop.length && Engine.fit(catalog, box, now.concat([byId[id]])).ok) return { add: true };
+  const grow = growFor(id), out = Engine.swapChoices(catalog, box, now, byId[id]);
+  return { grow, out, why: grow || out.length ? '' : stop[0] || Engine.fit(catalog, box, now.concat([byId[id]])).reason };
 }
-
-// One tile for each wine series: the customer chooses the series, and changes the wine in the list of the box.
-const inSeries = (s) => catalog.filter((w) => w.series === s && !w.paused);
-function wineTiles(list, counts) {
+function itemTiles() {
+  const kind = state.tab === 'wines' ? 'wine' : 'addon', over = new Set(evalRes ? evalRes.overItems : []);
+  const counts = {}; state.items.forEach((id) => (counts[id] = (counts[id] || 0) + 1));
+  const list = catalog.filter((i) => i.kind === kind && !i.paused && (kind !== 'wine' || FILTERS[state.filter][1](i))).map((it, i) => ({ it, i, way: wayIn(it.id), n: counts[it.id] || 0 }));
+  list.sort((a, b) => !!a.way.why - !!b.way.why || a.i - b.i); // what the customer can use now comes first
   const seen = new Set();
-  return list.flatMap((e) => {
-    const s = e.it.series;
-    if (!s) return [wineTile(e, e.it.name, counts[e.it.id] || 0, sizeLine(e.it))];
-    if (seen.has(s)) return [];
-    seen.add(s);
-    const all = inSeries(s), n = all.reduce((k, w) => k + (counts[w.id] || 0), 0), group = list.filter((x) => x.it.series === s);
-    // a change inside the series belongs to the list of the box, so the tile does not offer it
-    const open = group.map((x) => (x.sw != null && byId[state.items[x.sw]].series === s ? { ...x, sw: null } : x));
-    const best = open.find((x) => x.canAdd) || open.find((x) => x.gr) || open.find((x) => x.sw != null);
-    const show = best || group.find((x) => counts[x.it.id]) || e;
-    return [wineTile(best || { ...show, sw: null }, all[0].seriesName, n, all.map((w) => w.short).join(', '), !best && n > 0)];
+  return list.map(({ it, way, n }) => {
+    const s = it.series;
+    if (!s) return tile(`data-id="${it.id}"`, it, it.name, way, n, sizeLine(it), over.has(it.id));
+    if (seen.has(s)) return '';
+    seen.add(s); // one tile for each wine series: a click opens the list of its wines
+    const group = list.filter((x) => x.it.series === s), best = group.find((x) => x.way.add) || group.find((x) => !x.way.why) || group[0];
+    return tile(`data-series="${s}"`, best.it, it.seriesName, best.way, group.reduce((k, x) => k + x.n, 0), inSeries(s).map((w) => w.short).join(', '), group.every((x) => over.has(x.it.id)));
   }).join('');
 }
-function wineTile({ it, canAdd, sw, gr, why }, name, n, meta, chosen) {
-  const act = canAdd || gr ? 'להוסיף' : sw != null ? 'להחליף' : '';
-  return `<button class="tile ${chosen ? 'current' : ''}" data-id="${it.id}" ${sw != null ? `data-idx="${sw}"` : ''} ${gr ? 'data-grow="1"' : ''} ${act ? '' : 'disabled'}>
-      <span class="pic">${pic(it)}${n ? `<span class="in">${n > 1 ? n + ' ' : ''}במארז</span>` : ''}${act ? `<span class="act">${act}</span>` : ''}</span>
-      <span class="nm">${esc(name)}</span>
-      <span class="meta">${chosen ? 'את היין בוחרים ברשימת המארז' : canAdd ? esc(meta) : gr ? 'בקופסה גדולה יותר' : sw != null ? `במקום ${esc(byId[state.items[sw]].name)}` : esc(why)}</span>
-    </button>`;
+function tile(data, it, name, way, n, meta, over) {
+  const note = way.why || (way.add ? (over ? 'מעל התקציב שבחרתם' : meta) : way.grow ? (byId[way.grow].brand === byId[state.boxId].brand ? 'בקופסה גדולה יותר' : `ב${byId[way.grow].name}`) : 'במקום מוצר אחר');
+  return `<button class="tile" ${data} ${way.why ? 'disabled' : ''}>
+      <span class="pic">${pic(it)}${n ? `<span class="in">${n > 1 ? n + ' ' : ''}במארז</span>` : ''}${way.why ? '' : `<span class="act">${way.add || way.grow ? 'להוסיף' : 'להחליף'}</span>`}</span>
+      <span class="nm">${esc(name)}</span><span class="meta">${esc(note)}</span></button>`;
+}
+const inSeries = (s) => catalog.filter((w) => w.series === s && !w.paused);
+
+function openPop(html, tile) {
+  const p = $('#pop'), t = tile.getBoundingClientRect();
+  p.innerHTML = html + '<button class="link" data-close="1">סגירה</button>'; p.hidden = false;
+  p.style.left = clamp(t.left + t.width / 2 - p.offsetWidth / 2, 12, innerWidth - p.offsetWidth - 12) + 'px';
+  p.style.top = clamp(t.top - p.offsetHeight + 40, 12, innerHeight - p.offsetHeight - 12) + 'px';
+  p.querySelector('[data-close]').onclick = closePop;
+  p.querySelector('button').focus({ preventScroll: true });
+  return p;
+}
+function askWine(s, tile) {
+  const all = inSeries(s);
+  const p = openPop(`<b>${esc(all[0].seriesName)}</b><small>איזה יין להוסיף?</small><div class="picks">${all.map((w) => { const way = wayIn(w.id); return `<button data-wine="${w.id}" ${way.why ? 'disabled' : ''}>${pic(w)}<span>${esc(w.short)}</span></button>`; }).join('')}</div>`, tile);
+  p.querySelectorAll('[data-wine]').forEach((b) => (b.onclick = () => { closePop(); want(b.dataset.wine, tile); }));
+}
+function want(id, tile) {
+  const way = wayIn(id), now = state.items;
+  if (way.add) { add(id); return; }
+  if (way.why) { toast(way.why); return; }
+  const p = openPop(`<b>${esc(byId[id].name)}</b><small>${esc(Engine.blocking(byId[state.boxId], now.map((x) => byId[x]).concat([byId[id]]))[0] || Engine.fit(catalog, byId[state.boxId], now.concat([id]).map((x) => byId[x])).reason)}</small>
+    ${way.grow ? `<button class="btn" data-grow="1">להוסיף ולעבור ל${esc(byId[way.grow].name)}</button>` : ''}
+    ${way.out.length ? `<small class="or">${way.grow ? 'או להוציא מוצר אחד במקומו:' : 'מה להוציא במקומו?'}</small>${way.out.map((i) => `<button class="btn dark" data-out="${i}">${esc(byId[now[i]].name)}</button>`).join('')}` : ''}`, tile);
+  if (way.grow) p.querySelector('[data-grow]').onclick = () => { closePop(); grow(id, way.grow); };
+  p.querySelectorAll('[data-out]').forEach((b) => (b.onclick = () => { closePop(); swap(id, +b.dataset.out); }));
 }
 // The other wines of the same series, at the same price: one click changes the bottle.
 function seriesRow(id, i) {
@@ -355,23 +372,15 @@ function seriesRow(id, i) {
     <select class="series-pick" data-at="${i}" aria-label="${esc(it.seriesName)}: בחירת יין">${inSeries(it.series).map((w) => `<option value="${w.id}" ${w.id === id ? 'selected' : ''}>${esc(w.short)}</option>`).join('')}</select>`; // on a phone
 }
 
-// Which item goes out for this one. The answer may be older than the box, so look for the same item and check the fit again.
-function swapAt(id) {
-  const was = evalRes && evalRes.swaps ? evalItems[evalRes.swaps[id]] : null, idx = was ? state.items.indexOf(was) : -1;
-  if (idx < 0) return null;
-  const next = state.items.slice(); next[idx] = id;
-  return Engine.canHold(catalog, byId[state.boxId], next.map((x) => byId[x])) ? idx : null;
-}
-
 function boxTiles() {
   const overBoxes = new Set(evalRes ? evalRes.overBoxes : []);
   return boxes.map((b) => {
-    const cur = b.id === state.boxId, out = cur ? 0 : keepFitting(b.id).dropped, much = !cur && overBoxes.has(b.id);
-    const note = cur ? 'הקופסה שלכם' : much ? 'חורג מהתקציב עם המוצרים שבחרתם' : out === 1 ? 'מוצר אחד ייצא' : out ? `${out} מוצרים ייצאו` : boxSize(b);
-    return `<button class="tile box ${cur ? 'current' : ''}" data-box="${b.id}" ${cur || much ? 'disabled' : ''}><span class="pic">${pic(b)}${cur || much ? '' : '<span class="act">לבחור</span>'}</span><span class="nm">${esc(b.name)}</span><span class="meta">${esc(note)}</span></button>`;
+    const cur = b.id === state.boxId, out = cur ? 0 : keepFitting(b.id).dropped, much = !cur && overBoxes.has(b.id) ? ' · מעל התקציב' : '';
+    const note = cur ? `הקופסה שלכם${b.about ? ' · ' + b.about : ''}` : out === 1 ? 'מוצר אחד ייצא' : out ? `${out} מוצרים ייצאו` : boxSize(b);
+    return `<button class="tile box ${cur ? 'current' : ''}" data-box="${b.id}" ${cur ? 'disabled' : ''}><span class="pic">${pic(b)}${cur ? '' : '<span class="act">לבחור</span>'}</span><span class="nm">${esc(b.name)}</span><span class="meta">${esc(note + much)}</span></button>`;
   }).join('');
 }
-const boxSize = (b) => `${fmt(b.w)} × ${fmt(b.d)} × ${fmt(b.h)} ס"מ`;
+const boxSize = (b) => `${b.about ? b.about + ' · ' : ''}${fmt(b.w)} × ${fmt(b.d)} × ${fmt(b.h)} ס"מ`;
 
 function sizeLine(it) {
   const parts = [];
@@ -463,10 +472,10 @@ function ideaCard(o, i) {
   const base = ideas.base, plus = minus(o.items, base.items), out = minus(base.items, o.items);
   const names = (ids) => esc(countNames(ids).replace(/ · /g, ', '));
   return `<button class="idea ${ideas.on === i ? 'on' : ''}" data-idea="${i}" aria-pressed="${ideas.on === i}">
-      <span class="strip">${[...new Set(o.items)].map((id) => `<img src="img/shot/${id}.jpg" alt="">`).join('')}</span>
+      <span class="strip">${[...new Set(o.items)].map((id) => `<img src="${src(id)}" alt="">`).join('')}</span>
       <span>${base.items.length ? '<b>להוסיף:</b> ' : ''}${names(plus)}</span>
       ${out.length ? `<span><b>להוציא:</b> ${names(out)}</span>` : ''}
-      <small>${o.boxId !== base.boxId ? `${esc(byId[o.boxId].name)} · ` : ''}${budgetWords(o.budgetPct)[0]}</small></button>`;
+      <small>${o.boxId !== base.boxId ? `${esc(byId[o.boxId].name)} · ` : ''}${budgetWords(o)[0]}</small></button>`;
 }
 function renderIdeas() {
   const el = $('#ideas'); if (!el) return;
@@ -488,75 +497,28 @@ function ideaClick(b) {
   return !!act;
 }
 
-/* ---- the box is full, but the budget is not ---- */
+/* ---- the box is full ---- */
 const COMPANION = { tonic: ['gin'], crusher: ['gin', 'tonic'], tea_spoon: ['jar_tea'] }; // useful only next to these
-const placesIn = (boxId) => Math.max(0, ...catalog.filter((p) => p.kind === 'package' && p.boxId === boxId).map((p) => p.items.length));
-function addable(boxId, items) {
-  const c = Engine.candidates(catalog, boxId, items);
-  return Object.keys(c).filter((id) => c[id].ok && (!COMPANION[id] || COMPANION[id].some((x) => items.includes(x))));
+// The smallest other box that holds everything and this product too. A box of the same winery comes first.
+function growFor(id) {
+  if (!state.items.length && byId[id].brand === byId[state.boxId].brand) return null;
+  const here = byId[state.boxId], next = state.items.concat([id]).map((x) => byId[x]);
+  const fits = boxes.filter((b) => b !== here && (b.brand !== here.brand || b.slots.length >= here.slots.length) && Engine.canHold(catalog, b, next));
+  fits.sort((a, b) => (b.brand === here.brand) - (a.brand === here.brand) || a.w * a.d * a.h - b.w * b.d * b.h);
+  return fits.length ? fits[0].id : null;
 }
-// Bigger boxes that keep the choice. A small bottle becomes the same wine in a full bottle when the box needs it.
-function biggerBoxes() {
-  const brand = byId[state.boxId].brand, full = state.items.map((id) => { const big = id.replace(/_375$/, ''); return byId[big] ? big : id; });
-  return boxes.filter((b) => b.brand === brand && placesIn(b.id) > placesIn(state.boxId)).sort((a, b) => placesIn(a.id) - placesIn(b.id)).flatMap((b) => {
-    const items = [state.items, full].find((l) => Engine.canHold(catalog, b, l.map((id) => byId[id])) && addable(b.id, l).length);
-    return items ? [{ boxId: b.id, items: items.slice() }] : [];
-  });
-}
-// The box follows the products: what does not fit here, but fits a bigger box inside the budget, can still be added.
-let growth = {}, growthKey = '';   // item id -> { boxId, items } for the box as it is now
-const growFor = (id) => (growthKey === boxKey() && growth[id]) || null;
-async function findGrowth() {
-  const key = boxKey(); if (growthKey === key) return;
-  const found = {};
-  const options = state.items.length ? biggerBoxes() : [];
-  let answers;
-  try { answers = await Promise.all(options.map((o) => api('evaluate', { budget: state.budget, qty: state.qty, boxId: o.boxId, items: o.items }))); } catch (e) { return; }
-  if (key !== boxKey()) return;
-  for (const [i, o] of options.entries()) { // smallest box first
-    const r = answers[i];
-    if (r.budgetPct > 100) continue;
-    const over = new Set(r.overItems);
-    addable(o.boxId, o.items).forEach((id) => { if (!over.has(id) && !found[id]) found[id] = o; });
-  }
-  growth = found; growthKey = key;
-  if (state.step === 'build') { renderCatalog(); renderRoom(); }
-}
-const upsized = (o) => o.items.filter((id, i) => id !== state.items[i]).map((id) => `${byId[id].name} יעבור לבקבוק ${byId[id].ml} מ"ל.`).join(' ');
-function grow(id, o) {
-  const prev = { boxId: state.boxId, items: state.items.slice() }, more = upsized(o);
-  Object.assign(state, { boxId: o.boxId, items: o.items.concat([id]) });
+function grow(id, boxId) {
+  const prev = { boxId: state.boxId, items: state.items.slice() };
+  Object.assign(state, { boxId, items: state.items.concat([id]) });
   changed();
-  toast(`הוספנו את ${byId[id].name} ועברנו ל${byId[o.boxId].name}. ${more}`, restore(prev));
-}
-// Two ways to take a product when the box is full. Ask only when there is something to decide.
-function askGrow(id, o, idx, tile) {
-  const more = upsized(o);
-  if (idx == null && !more) { grow(id, o); return; }
-  const p = $('#pop'), r = tile.getBoundingClientRect();
-  p.innerHTML = `<b>${esc(byId[id].name)}</b><small>הקופסה הנוכחית מלאה. ${esc(more)}</small><button class="btn dark">להוסיף ולעבור ל${esc(byId[o.boxId].name)}</button>${idx != null ? `<button class="btn dark">להחליף את ${esc(byId[state.items[idx]].name)}</button>` : ''}<button class="link">סגירה</button>`;
-  p.hidden = false;
-  p.style.left = clamp(r.left + r.width / 2 - p.offsetWidth / 2, 12, innerWidth - p.offsetWidth - 12) + 'px';
-  p.style.top = clamp(r.top - p.offsetHeight + 40, 12, innerHeight - p.offsetHeight - 12) + 'px';
-  const b = [...p.querySelectorAll('button')];
-  b[0].onclick = () => { closePop(); grow(id, o); };
-  if (idx != null) b[1].onclick = () => { closePop(); swap(id, idx); };
-  b[b.length - 1].onclick = closePop;
-  b[0].focus({ preventScroll: true });
+  toast(`הוספנו את ${byId[id].name} ועברנו ל${byId[boxId].name}.`, restore(prev));
 }
 function renderRoom() {
   const el = $('#room'); if (!el) return;
-  const n = state.items.length, max = placesIn(state.boxId), can = addable(state.boxId, state.items);
-  const full = n > 0 && !can.length, more = Object.keys(growth).some(growFor);
-  // the products that can still be added may be on the other tab
-  const kinds = new Set(Object.keys(growth).filter(growFor).map((id) => (byId[id].kind === 'wine' ? 'wines' : 'addons')));
-  const there = more && !kinds.has(state.tab) ? [...kinds][0] : '';
-  const poor = !full && n > 0 && evalRes && !evalPending && !more && can.every((id) => evalRes.overItems.includes(id));
-  const dry = full && !state.items.some((id) => byId[id].kind === 'wine');
-  el.innerHTML = dry ? '<b>הקופסה מלאה, אבל חסר בה יין.</b> אפשר להוציא מוצר, או לבקש מאיתנו רעיון להשלמה.' : full ? `<b>${n >= max ? `הקופסה מלאה: ${n} מתוך ${max}.` : 'אין מוצר נוסף שנכנס לקופסה הזאת.'}</b> ${more ? `בחרו עוד מוצר${there ? ` מ<button class="link" id="roomTab">${there === 'wines' ? 'היינות' : 'המוצרים הנלווים'}</button>` : ''}, ונעבור לקופסה גדולה יותר.` : growthKey !== boxKey() ? 'בודקים אם יש קופסה גדולה יותר…' : biggerBoxes().length ? 'קופסה גדולה יותר עם עוד מוצר עוברת את התקציב. אפשר להחליף מוצר או להגדיל את התקציב.' : 'אין לנו קופסה גדולה יותר למוצרים האלה. אפשר להחליף מוצר.'}`
-    : poor ? '<b>אין מוצר נוסף שנכנס לתקציב.</b> אפשר להחליף מוצר או להגדיל את התקציב.' : '';
-  el.hidden = !el.innerHTML || !!ideas; // the ideas below already answer it
-  if (there && $('#roomTab')) $('#roomTab').onclick = () => { state.tab = there; state.filter = 'all'; save(); renderCatalog(); renderRoom(); if (small()) window.scrollTo({ top: $('#panelStart').offsetTop - $('#stageWrap').offsetHeight, behavior: 'smooth' }); };
+  const c = Engine.candidates(catalog, state.boxId, state.items), wine = state.items.some((id) => byId[id].kind === 'wine');
+  const full = state.items.length > 0 && !Object.keys(c).some((id) => c[id].ok && (!COMPANION[id] || COMPANION[id].some((x) => state.items.includes(x))));
+  el.innerHTML = !full ? '' : wine ? '<b>הקופסה מלאה.</b> בחירה של עוד מוצר תציע קופסה גדולה יותר, או מוצר להחלפה.' : '<b>הקופסה מלאה, אבל חסר בה יין.</b> בחרו יין, ותוכלו להחליף בו מוצר.';
+  el.hidden = !full || !!ideas; // the ideas below already answer it
 }
 
 let evalTimer;
@@ -566,7 +528,6 @@ function refreshEval() {
   const seq = ++evalSeq;
   evalTimer = setTimeout(async () => {
     const items = state.items.slice();
-    findGrowth(); // at the same time, because the live engine needs one to two seconds for an answer
     try {
       const r = await api('evaluate', { budget: state.budget, qty: state.qty, boxId: state.boxId, items });
       if (seq !== evalSeq) return;
@@ -576,11 +537,11 @@ function refreshEval() {
         fitBudget = false;
         if (q.ok && !q.withinBudget) {
           setBudget(Math.ceil(q.unit / 10) * 10);
-          toast(`התאמנו את התקציב למארז הזה: עד ${ils(state.budget)}. אפשר לשנות.`);
+          toast(`התאמנו את התקציב למארז הזה: ${net(state.budget)}. אפשר לשנות.`);
           return;
         }
       }
-      evalRes = r; evalItems = items; evalPending = false;
+      evalRes = r; evalPending = false;
       renderCatalog();
       if (state.sub === 'edit') renderSummary(); else renderMeters();
     } catch (e) {
@@ -593,9 +554,7 @@ function refreshEval() {
 
 function problemsNow() {
   const box = byId[state.boxId];
-  const out = Engine.check(catalog, box, state.items.map((id) => byId[id]), { complete: true }).problems.slice();
-  if (evalRes && evalRes.budgetPct > 100) out.unshift('המארז חורג מהתקציב. הוציאו או החליפו פריט, או הגדילו את התקציב.');
-  return out;
+  return Engine.check(catalog, box, state.items.map((id) => byId[id]), { complete: true }).problems;
 }
 
 // The budget answer must be about this box. If it is on its way, wait for it.
@@ -651,11 +610,10 @@ function setBudget(v) {
   save(); renderTopBudget(); renderSummary(); refreshEval();
 }
 
-function budgetWords(pct) {
-  if (pct > 100) return ['חורג מהתקציב', 'over'];
-  if (pct >= 97) return ['התקציב מנוצל במלואו', 'full'];
-  if (pct >= 85) return ['התקציב כמעט מלא', 'full'];
-  return ['נשאר מקום בתקציב', 'room'];
+// 'in' = up to 10 shekels under or over the budget. An older engine sends only the percent.
+function budgetWords(r) {
+  const at = r.range || (r.budgetPct > 105 ? 'over' : r.budgetPct >= 90 ? 'in' : 'under');
+  return at === 'over' ? ['מעל התקציב', 'over'] : at === 'in' ? ['מתאים לתקציב', 'full'] : ['נשאר מקום בתקציב', 'room'];
 }
 
 let typed = '';
@@ -663,11 +621,11 @@ function renderMeters() {
   const el = $('#meters'); if (!el) return;
   renderRoom();
   const pct = evalRes ? evalRes.budgetPct : 0;
-  const [words, cls] = evalRes ? budgetWords(pct) : ['בודקים…', 'room'];
+  const [words, cls] = evalRes ? budgetWords(evalRes) : ['בודקים…', 'room'];
   const inField = document.activeElement && document.activeElement.id === 'budgetEdit';
   el.innerHTML = `<div class="meter ${cls}"><div class="meter-top">
-      ${editingBudget ? `<span class="bedit"><label for="budgetEdit">עד ₪</label><input id="budgetEdit" type="number" inputmode="numeric" min="40" value="${esc(editingBudget && typed || state.budget)}"><button class="link" id="budgetOk">עדכון</button></span>`
-      : `<span>עד <b>${ils(state.budget)}</b> למארז <button class="link" id="budgetEditBtn">לשנות</button></span>`}
+      ${editingBudget ? `<span class="bedit"><label for="budgetEdit">₪ + מע"מ</label><input id="budgetEdit" type="number" inputmode="numeric" min="40" value="${esc(editingBudget && typed || state.budget)}"><button class="link" id="budgetOk">עדכון</button></span>`
+      : `<span><b>${net(state.budget)}</b> למארז <button class="link" id="budgetEditBtn">לשנות</button></span>`}
       <span class="words">${words}</span></div>
     <div class="bar ${evalPending ? 'pending' : ''}"><i style="width:${Math.min(100, pct)}%"></i></div></div>`;
   const be = $('#budgetEdit');
@@ -718,11 +676,11 @@ async function getPrice() {
 
 function renderPrice() {
   const el = $('#priceBlock'); if (!el) return;
-  const q = quoteRes, blocked = !!q && !q.error && (q.ok === false || q.withinBudget === false);
+  const q = quoteRes, blocked = !!q && !q.error && q.ok === false, over = q && q.ok && q.withinBudget === false ? Math.ceil(q.unit - state.budget) : 0;
   document.querySelectorAll('.send button').forEach((b) => { b.disabled = blocked; });
-  el.innerHTML = !q ? '<div>מחשבים מחיר…</div>' : q.error ? `<div class="problems">${esc(q.error)} <button type="button" class="link" id="retryPrice">לנסות שוב</button></div>` : q.ok === false ? `<div class="problems">${esc(q.problems.join(' '))}</div>` : `${blocked ? '<div class="problems" role="alert">המארז חורג מהתקציב. חזרו לעריכה: הוציאו או החליפו מוצר, או הגדילו את התקציב.</div>' : ''}
-      <div><span>${q.qty.toLocaleString('he-IL')} מארזים, ${ils(q.unit)} למארז</span></div>
-      <div class="total"><span>סה"כ לפני מע"מ</span><b>${ils(q.total)}</b></div>
+  el.innerHTML = !q ? '<div>מחשבים מחיר…</div>' : q.error ? `<div class="problems">${esc(q.error)} <button type="button" class="link" id="retryPrice">לנסות שוב</button></div>` : q.ok === false ? `<div class="problems">${esc(q.problems.join(' '))}</div>` : `<div><span>${q.qty.toLocaleString('he-IL')} מארזים, ${net(q.unit)} למארז</span></div>
+      ${over ? `<div class="note">המארז עולה ${ils(over)} יותר מהתקציב שכתבתם. אפשר לשלוח כך, או לחזור לעריכה.</div>` : ''}
+      <div class="total"><span>סה"כ + מע"מ</span><b>${ils(q.total)}</b></div>
       <div><span>כולל מע"מ</span><b>${ils(q.totalVat)}</b></div>${state.items.some((id) => byId[id].tempPrice) ? '<p class="fine">המחיר עוד לא סופי: מחירון פסח בעדכון.</p>' : ''}`;
   if ($('#retryPrice')) $('#retryPrice').onclick = getPrice;
 }
@@ -735,7 +693,8 @@ function requestText() {
     !pkg ? null : `מארז: ${pkg.name}${sameAsPackage() ? '' : ', עם שינויים'}`,
     `קופסה: ${byId[state.boxId].name}`,
     ...Object.keys(n).map((id) => `- ${n[id] > 1 ? n[id] + ' × ' : ''}${byId[id].name}`), '',
-    `כמות: ${state.qty} מארזים`, `תקציב: עד ${ils(state.budget)} למארז, לפני מע"מ`,
+    `כמות: ${state.qty} מארזים`, `תקציב: ${net(state.budget)} למארז`,
+    quoteRes && quoteRes.ok && quoteKey === boxKey() ? `מחיר באתר: ${net(quoteRes.unit)} למארז` : null,
     c.when ? `למתי: ${c.when}` : null, state.label ? `תווית: ${state.label}` : null, c.note ? `הערה: ${c.note}` : null, '',
     `שם: ${c.name}`, `חברה: ${c.company}`].filter((l) => typeof l === 'string').filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
 }

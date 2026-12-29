@@ -46,10 +46,7 @@
   "h": 24,
   "w": 5.7,
   "d": 5.7,
-  "sizeSource": "doc-2026-12",
-  "series": "small",
-  "seriesName": "בקבוק 375 מ\"ל",
-  "short": "וויט פרנק"
+  "sizeSource": "doc-2026-12"
  },
  {
   "id": "petite_sirah",
@@ -99,10 +96,7 @@
   "h": 24,
   "w": 5.7,
   "d": 5.7,
-  "sizeSource": "doc-2026-12",
-  "series": "small",
-  "seriesName": "בקבוק 375 מ\"ל",
-  "short": "קברנה"
+  "sizeSource": "doc-2026-12"
  },
  {
   "id": "orange",
@@ -525,7 +519,7 @@
  {
   "id": "tulip_small",
   "kind": "box",
-  "name": "קופסת קרטון חומה",
+  "name": "קופסת קראפט קטנה",
   "sheetName": "מארז לבקבוקים קטנים טוליפ",
   "brand": "tulip",
   "style": "box",
@@ -547,6 +541,7 @@
   "h": 24.5,
   "w": 22.5,
   "d": 8.5,
+  "about": "מתאימה לבקבוקי יין קטנים 375 מ\"ל",
   "realImg": true
  },
  {
@@ -749,7 +744,7 @@
  {
   "id": "coasters",
   "kind": "addon",
-  "name": "סט תחתיות כפר תקווה",
+  "name": "סט תחתיות כפר תקוה",
   "sheetName": "סט תחתיות כפר תקווה",
   "brand": "general",
   "style": "coasters",
@@ -803,7 +798,8 @@
   "g": null,
   "h": 8.5,
   "w": 6.5,
-  "d": 6.5
+  "d": 6.5,
+  "paused": true
  },
  {
   "id": "bouquet",
@@ -879,6 +875,7 @@
   "w": 8,
   "d": 8,
   "sizeSource": "mail-2026-12-24",
+  "paused": true,
   "realImg": true
  },
  {
@@ -1144,7 +1141,8 @@
    "jar_haroset"
   ],
   "photo": "r_15_red_red_wine",
-  "render": true
+  "render": true,
+  "paused": true
  },
  {
   "id": "pkg16",

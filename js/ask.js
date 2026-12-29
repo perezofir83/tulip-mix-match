@@ -1,5 +1,6 @@
 import { waLink, mailLink } from './contact.js';
 // One request message, shared by every WhatsApp and email button on the page. Nothing is sent from here: the visitor sends it.
+let gift = ''; // the occasion that the visitor clicked
 const $ = (id) => document.getElementById(id);
 function links() {
   const m = $('fmsg').value;
@@ -8,12 +9,13 @@ function links() {
 }
 function write() {
   const box = $('fbox').value, qty = $('fqty').value, when = $('fwhen').value.trim();
-  $('fmsg').value = ['שלום, אנחנו רוצים הצעה למארזי שי לעסק.', box && `מארז: ${box}`, qty && `כמות: ${qty}`, when && `למתי: ${when}`].filter(Boolean).join('\n') + '\nשם וחברה: ';
+  $('fmsg').value = ['שלום, אנחנו רוצים הצעה למארזי שי לעסק.', gift && `המתנה: ${gift}`, box && `מארז: ${box}`, qty && `כמות: ${qty}`, when && `למתי: ${when}`].filter(Boolean).join('\n') + '\nשם וחברה: ';
   links();
 }
 ['fbox', 'fqty', 'fwhen'].forEach((id) => $(id).addEventListener('input', write));
 $('fmsg').addEventListener('input', links);
 document.querySelectorAll('[data-box]').forEach((a) => a.addEventListener('click', () => { $('fbox').value = a.dataset.box; write(); }));
+document.querySelectorAll('[data-gift]').forEach((a) => a.addEventListener('click', () => { gift = a.dataset.gift; write(); }));
 write();
 // The bottom bar steps aside when the full request form is on screen.
 new IntersectionObserver(([e]) => document.querySelector('.dock').classList.toggle('off', e.isIntersecting), { rootMargin: '0px 0px -35% 0px' }).observe($('ask'));

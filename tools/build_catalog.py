@@ -91,13 +91,15 @@ PACKAGES = [
 
 # Customer-facing names of the real packaging (from the catalog photos).
 BOX_REAL_NAMES = {
-    "tulip_small": "קופסת קרטון חומה",
+    "tulip_small": "קופסת קראפט קטנה",
     "tulip_single": "קופסה בודדת גבוהה",
     "tulip_double": "קופסת נשיאה עם ידית",
     "tulip_triple": "קופסה לבנה גדולה",
     "maia_single": "קופסה בודדת גבוהה של מאיה",
     "maia_double": "קופסת נשיאה של מאיה",
 }
+
+BOX_ABOUT = {"tulip_small": "מתאימה לבקבוקי יין קטנים 375 מ\"ל"}  # Elinor, 29.12.2026
 
 ADDONS = {
     "אחינועם כד שמן זית זכוכית 500 מ\"ל": ("oil_jug_500", "jug", None, "שמן זית אחינועם 500 מ\"ל"),
@@ -158,7 +160,8 @@ ADDON_SIZES = {"jar_haroset": (8.6, 6.7), "tumbler_maia": (11, 8), "tumbler_plai
 # Not offered for now (Elinor, 24.12.2026). The page hides these products and the catalog boxes that hold them.
 # The boxes stay in the data because they show what fits in each box type.
 # The other eight are not in the Pesach 2027 catalog (Elinor's reply of 24.12.2026) and have no photo.
-PAUSED = {"jar_honey", "unfold_red", "oil_jug_500", "jar_tea", "crusher", "knife", "stem_glass", "markers", "tea_spoon"}
+PAUSED = {"jar_honey", "unfold_red", "oil_jug_500", "jar_tea", "crusher", "knife", "stem_glass", "markers", "tea_spoon",
+          "tumbler_maia", "candle"}  # these two do not exist any more (Elinor, 29.12.2026). This also hides Red Red Wine, which had the Maia glass.
 ADDON_GRAMS = {"jar_haroset": 220}  # the new Pesach jar. The sheet still has the old 240 g jar.
 TEMP_PRICE = {"jar_haroset"}  # the sheet price is for the old jar. The page says that the price is not final.
 # Charoset replaces honey in these boxes (Elinor, 24.12.2026). The catalog photos show honey, so the page uses a render
@@ -173,7 +176,6 @@ WINE_CHOICE = {
     "reserve": ("סדרת רזרב", {"franc_merlot_reserve": "פרנק מרלו", "syrah_reserve": "סירה", "net_sb": "נט סוביניון בלאן"}),
     "mare": ("סדרת מארה", {"mare_red": "רד", "mare_white": "וויט", "mare_pink": "פינק"}),
     "pg_barrel": ("פלייגראונד חבית", {"pg_grenache": "גרנאש בלאן", "pg_roussanne": "רוסאן"}),
-    "small": ("בקבוק 375 מ\"ל", {"white_franc_375": "וויט פרנק", "cabernet_375": "קברנה"}),
 }
 
 
@@ -221,7 +223,7 @@ def main():
         if name not in ADDONS:
             unknown.append(("נלווים", name)); continue
         iid, style, img, disp = ADDONS[name]
-        catalog.append({"id": iid, "kind": "addon", "name": disp or name, "sheetName": name,
+        catalog.append({"id": iid, "kind": "addon", "name": (disp or name).replace("כפר תקווה", "כפר תקוה"), "sheetName": name,
                         "brand": "general", "style": style, "img": img, "ml": num(r[1]), "g": num(r[2]),
                         "h": num(r[3]), "w": num(r[4]), "d": num(r[5])})
         p = num(r[6])
@@ -244,6 +246,9 @@ def main():
         if c["kind"] == "box" and c["id"] in BOX_SIZES:
             h, w, d = BOX_SIZES[c["id"]]
             c.update(h=h, w=w, d=d, sizeSource="doc-2026-12")
+        if c["id"] in BOX_ABOUT:
+            c["about"] = BOX_ABOUT[c["id"]]
+        if c["kind"] == "box" and c["id"] in BOX_SIZES:
             if c.get("slots"):
                 n = len(c["slots"])
                 c["slots"] = [[round(w / n, 2), d] for _ in range(n)]

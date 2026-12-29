@@ -35,10 +35,11 @@ const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); }
 // Links into the builder:
 //   #box=<boxId>:<item>,<item>…  from an AI agent: opens that box in the editor
 //   #pkg=<package id>            from the home page: opens that catalog box in the editor
-//   #budget=<n>&qty=<n>          from the home page: opens the boxes in that budget
+//   #budget=<n>&qty=<n>          opens the boxes in that budget
+//   #own=1&budget=<n>&qty=<n>    from "build it myself" on the home page: opens an empty box, no offers first
 function openLink() {
   const h = new URLSearchParams(location.hash.slice(1));
-  if (!['box', 'pkg', 'budget', 'qty'].some((k) => h.has(k))) return false;
+  if (!['box', 'pkg', 'budget', 'qty', 'own'].some((k) => h.has(k))) return false;
   const budget = Number(h.get('budget')), qty = Number(h.get('qty')), pkg = byId[h.get('pkg')];
   if (budget) state.budget = clamp(Math.round(budget), 40, 5000);
   if (qty) state.qty = clamp(Math.round(qty), Engine.MIN_QTY, 20000);
@@ -46,6 +47,8 @@ function openLink() {
   if (pkg && pkg.kind === 'package' && !pkg.paused) {
     open({ pkgId: pkg.id, boxId: pkg.boxId, items: pkg.items.slice() });
     fitBudget = !budget;
+  } else if (h.has('own')) {
+    open({ boxId: 'tulip_double', items: [], pkgId: null, tab: 'boxes' });
   } else if (h.has('box')) {
     const [boxId, list] = h.get('box').split(':');
     const items = (list || '').split(',').filter((id) => byId[id] && byId[id].kind !== 'box' && !byId[id].paused);
@@ -204,7 +207,7 @@ function renderIntro() {
           <div class="count"><button type="button" data-q="10" aria-label="עוד 10 מארזים">+</button><input id="qtyIn" type="number" inputmode="numeric" min="${Engine.MIN_QTY}" max="20000" value="${state.qty}"><button type="button" data-q="-10" aria-label="פחות 10 מארזים">−</button></div>
           <small>לפחות ${Engine.MIN_QTY}</small></div>
       </div>
-      <button class="btn" type="submit">להראות לי מארזים</button>
+      <div class="start-acts"><button class="btn" type="submit">להראות לי מארזים</button><button class="btn dark" type="button" id="own">להרכיב לבד מאפס</button></div>
     </form></div>`;
   const bIn = $('#budgetIn'), qIn = $('#qtyIn');
   const size = (el) => (el.style.width = Math.max(3.1, el.value.length + 0.3) + 'ch');
@@ -214,6 +217,12 @@ function renderIntro() {
   document.querySelectorAll('[data-b]').forEach((b) => (b.onclick = () => setB(+bIn.value + +b.dataset.b)));
   document.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => setQ(+qIn.value + +b.dataset.q)));
   $('#startForm').onsubmit = (e) => { e.preventDefault(); setB(bIn.value); setQ(qIn.value); go('suggest'); };
+  $('#own').onclick = () => {
+    setB(bIn.value); setQ(qIn.value);
+    if (!state.visited.includes('suggest')) state.visited.push('suggest');
+    Object.assign(state, { boxId: 'tulip_double', items: [], pkgId: null, tab: 'boxes', filter: 'all', sub: 'edit', tried: false, view: '3d' });
+    evalRes = null; go('build');
+  };
   size(bIn); size(qIn);
 }
 

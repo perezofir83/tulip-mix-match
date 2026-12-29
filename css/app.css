@@ -65,6 +65,7 @@ main { height: calc(100% - var(--top-h)); position: relative; }
 .start .btn:hover, .sent .btn:hover { background: #444; }
 .start { min-height: 100%; background: #aaa196 url(../img/pkg/10_kitchen_aid.jpg) 0 40% / cover; display: flex; align-items: center; padding: 28px 5vw; }
 .start form { width: min(500px, 42vw); }
+.start-acts { display: flex; flex-wrap: wrap; gap: 10px; } .start .btn.dark { background: #fff; color: #111; } .start .btn.dark:hover { background: #e6e6e6; }
 .start h1 { font-size: clamp(50px, 5.8vw, 92px); line-height: .95; font-weight: 700; }
 .start p { font-size: 18px; margin: 16px 0 26px; max-width: 34ch; }
 .asks { display: flex; gap: 40px; margin-bottom: 26px; flex-wrap: wrap; }

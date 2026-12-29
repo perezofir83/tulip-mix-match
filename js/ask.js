@@ -25,9 +25,9 @@ $('allBoxes').addEventListener('click', (e) => {
   e.target.hidden = true;
   more[0].querySelector('a').focus({ preventScroll: true });
 });
-// Budget and quantity go to the builder, which opens on the matching boxes.
+// Budget and quantity go to the builder, which opens on an empty box.
 $('goBuild').addEventListener('submit', (e) => {
   e.preventDefault();
   const d = new FormData(e.target);
-  location.href = `build.html#budget=${Number(d.get('budget'))}&qty=${Number(d.get('qty'))}`;
+  location.href = `build.html#own=1&budget=${Number(d.get('budget'))}&qty=${Number(d.get('qty'))}`;
 });

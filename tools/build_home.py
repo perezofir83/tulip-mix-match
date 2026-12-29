@@ -36,9 +36,9 @@ FOOT = '''<section class="ask" id="ask"><div><h2>שולחים בקשה, ומקב
 <div><label>ההודעה שלכם<textarea id="fmsg" rows="7"></textarea></label><div class="row"><a class="btn wa" href="https://wa.me/972559278316">לשלוח בוואטסאפ</a><a class="btn line mailto" href="mailto:tulip@tulip-winery.co.il">לשלוח במייל</a></div><p class="small">או בטלפון: <a href="tel:049830573" dir="ltr">04-9830573</a></p></div></section></main>
 <footer><p>יקב טוליפ, כפר תקוה</p><p>אזהרה: צריכה מופרזת של אלכוהול מסכנת חיים ומזיקה לבריאות.</p></footer>
 <div class="dock"><a class="btn wa" href="https://wa.me/972559278316">בקשה בוואטסאפ</a><a class="btn line mailto" href="mailto:tulip@tulip-winery.co.il">במייל</a></div><script type="module" src="js/ask.js"></script></body></html>'''
-BUILD = '''<section class="build" id="build"><div><h2>אני רוצה להרכיב מארז בעצמי</h2><ol><li>רשמו תקציב וכמות מארזים</li><li>צפו באופציות מתאימות</li><li>שנו את תכולת המארז בעצמכם!</li></ol>
+BUILD = '''<section class="build" id="build"><div><h2>אני רוצה להרכיב מארז בעצמי</h2><ol><li>רשמו תקציב וכמות מארזים</li><li>בחרו קופסה</li><li>הוסיפו יין ומוצרים בעצמכם!</li></ol>
 <form id="goBuild" action="build.html"><div class="pair even"><label>תקציב למארז, ₪ + מע"מ<input name="budget" type="number" inputmode="numeric" min="40" max="5000" value="150"></label><label>כמה מארזים<input name="qty" type="number" inputmode="numeric" min="20" max="20000" value="50"></label></div><button class="btn">להתחיל להרכיב</button></form></div>
-<a href="build.html" class="shot"><img src="img/builder.jpg" alt="בונה המארזים של טוליפ" loading="lazy"></a></section>'''
+<a href="build.html#own=1" class="shot"><img src="img/builder.jpg" alt="בונה המארזים של טוליפ" loading="lazy"></a></section>'''
 def qa(open_first=True):
     return '<section class="qs" id="questions"><h2>מה כדאי לדעת לפני שמזמינים</h2><div>' + ''.join(f'<details{" open" if i == 0 and open_first else ""}><summary>{q}</summary><p>{a}</p></details>' for i, (q, a, _) in enumerate(QA)) + '</div></section>'
 def card(p, more=False):

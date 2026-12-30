@@ -417,6 +417,7 @@ function switchBox(boxId) {
   const { kept, dropped } = keepFitting(boxId);
   state.boxId = boxId; state.items = kept;
   changed();
+  if (!prev.items.length) { $('#toast').hidden = true; return; } // an empty box: nothing to lose, so no message (Ofir, 30 Dec 2026)
   toast(dropped ? `החלפנו ל${byId[boxId].name}. ${dropped === 1 ? 'פריט אחד יצא' : dropped + ' פריטים יצאו'}.` : `החלפנו ל${byId[boxId].name}.`, restore(prev));
 }
 

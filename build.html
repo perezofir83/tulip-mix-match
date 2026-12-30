@@ -9,12 +9,6 @@
   <link rel="preload" as="font" type="font/woff2" href="fonts/tulip-narrow-bold.woff2" crossorigin>
   <link rel="stylesheet" href="css/app.css">
   <link rel="preload" as="image" href="img/pkg/10_kitchen_aid.jpg">
-  <script type="importmap">
-  { "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-  } }
-  </script>
 </head>
 <body data-step="intro">
   <header class="top">
@@ -30,14 +24,13 @@
   <main id="layout" data-step="intro">
     <section class="page" id="page"></section>
 
-    <section class="stage-wrap" id="stageWrap" aria-label="הדמיה של המארז">
-      <div id="stage3d" class="layer"></div>
+    <section class="stage-wrap" id="stageWrap" aria-label="תמונה של המארז">
+      <div id="stageBox" class="layer"></div>
       <div id="stagePhoto" class="layer" hidden></div>
       <div class="stage-caption" id="stageCaption"></div>
       <div class="stage-tools" id="stageTools">
         <button data-view="photo" hidden>צילום מהקטלוג</button>
-        <button data-view="3d" hidden>חזרה להדמיה</button>
-        <button data-act="front" hidden>מבט מלפנים</button>
+        <button data-view="mine" hidden>חזרה למארז שלכם</button>
       </div>
       <div class="busy" id="busy" hidden>מסדרים את המארז…</div>
     </section>

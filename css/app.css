@@ -109,9 +109,24 @@ main[data-step="build"] { display: grid; grid-template-columns: minmax(0, 1fr) v
 main[data-step="build"] .page, main:not([data-step="build"]) > :not(.page) { display: none; }
 .stage-wrap { grid-area: stage; position: relative; overflow: hidden; background: #8f8b84; }
 .layer { position: absolute; inset: 0; }
-.layer canvas { display: block; width: 100%; height: 100%; cursor: grab; }
-.layer canvas:active { cursor: grabbing; }
-.layer img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#stagePhoto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* real photos that stand together (js/stage.js): the light comes from the right, as in the catalog photos */
+#stageBox { overflow: hidden; direction: ltr; }
+.set { position: absolute; background: url(../img/stage/bg.jpg) center / 100% 100%; }
+.scene { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; transition: transform .48s cubic-bezier(.2, .7, .2, 1); }
+.thing { position: absolute; padding: 0; border: 0; background: none; transition: left .48s cubic-bezier(.2, .7, .2, 1), top .48s cubic-bezier(.2, .7, .2, 1), translate .5s cubic-bezier(.2, .7, .2, 1), opacity .3s; }
+button.thing { cursor: pointer; }
+.scene.still, .scene.still .thing { transition: none; }
+.thing.in { translate: 0 -90px; opacity: 0; }
+.thing.out { translate: 0 -50px; opacity: 0; pointer-events: none; }
+.thing img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.thing .mirror { top: 100%; transform: scaleY(-1); opacity: .5; filter: blur(2px); -webkit-mask: linear-gradient(to top, rgba(0, 0, 0, .3), transparent 45px); mask: linear-gradient(to top, rgba(0, 0, 0, .3), transparent 45px); }
+.thing .cast, .thing .foot { position: absolute; pointer-events: none; }
+.thing .cast { filter: blur(8px); opacity: .42; right: 3%; bottom: 0; height: 17%; width: calc(100% + 60px); }
+.thing .cast b { position: absolute; inset: 0; background: #26221e; clip-path: polygon(0 12%, 72% 0, 100% 100%, 62px 100%); }
+.thing .foot { left: -3px; right: -2px; bottom: -4px; height: 11px; border-radius: 50%; background: #26221e; opacity: .72; filter: blur(3px); }
+.thing.lying .cast { height: 40%; width: 100%; opacity: .3; }
+.thing.glass .cast, .thing.glass .foot { opacity: .25; }
 .stage-caption { position: absolute; top: 24px; inset-inline-start: 30px; color: #111; pointer-events: none; max-width: 40%; }
 .stage-caption h2 { word-spacing: .14em; font-size: clamp(38px, 4.2vw, 70px); font-weight: 700; line-height: .9; }
 .stage-caption p { margin: 10px 0 0; font-size: 16px; }
@@ -225,8 +240,6 @@ textarea.input { min-height: 76px; resize: vertical; }
 @media (max-width: 1120px) and (min-width: 901px) { :root { --side-w: 300px; } .steps { gap: 16px; } .top { gap: 22px; padding: 0 18px; } }
 
 /* ---------- phone and small tablet: the picture stays on top while the customer scrolls the shelf ---------- */
-.flat { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; gap: 4px; padding: 90px 20px 24px; background: #a5a096; }
-.flat img { flex: 0 1 auto; min-width: 0; width: auto; height: auto; max-height: 100%; object-fit: contain; }
 .room-note { margin: 0 0 18px; padding: 14px; background: #fff; line-height: 1.45; }
 .pop .btn + .btn { margin-top: 8px; }
 .room-note[hidden] { display: none; }

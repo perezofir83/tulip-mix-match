@@ -1,10 +1,13 @@
-"""Real product photos for the shelf (Elinor, 29 Dec 2026: real photos, not renders). Writes img/photo/<id>.jpg.
+"""Real product photos for the shelf (Elinor, 29 Dec 2026: real photos, not renders). Writes img/photo/<id>.jpg,
+and img/stage/<id>.webp: the same cut-out with a transparent background, for the builder stage (js/stage.js).
 Usage: python3 tools/make_photos.py <folder with <id>.png cut-outs>
 Cut-outs: Elinor's PNG files, or tools/cutout.swift on a photo (swiftc -O tools/cutout.swift -o cutter; ./cutter <out> <photos>)."""
 import json, sys
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
-R = Path(__file__).parents[1]; SRC = Path(sys.argv[1]); OUT = R / 'img/photo'; OUT.mkdir(exist_ok=True)
+R = Path(__file__).parents[1]; SRC = Path(sys.argv[1]); OUT = R / 'img/photo'; OUT.mkdir(exist_ok=True); STAGE = R / 'img/stage'; STAGE.mkdir(exist_ok=True)
+PX = 26; WIDE = {'spoons': 23, 'bouquet': 27, 'coasters': 13}  # pixels per cm; things that lie down are measured by their width
+sizes = {}
 W, H, BG = 480, 600, (243, 243, 243)
 cat = {i['id']: i for i in json.loads((R / 'data/catalog.json').read_text())}
 
@@ -27,6 +30,12 @@ for f in sorted(SRC.glob('*.png')):
     im = gained(im, fx.get('bright', 1))
     if 'keep' in fx: x0, y0, x1, y1 = fx['keep']; im = im.crop([round(v) for v in (x0 * im.width, y0 * im.height, x1 * im.width, y1 * im.height)])
     im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
+    flat = im
+    if it['id'] == 'bouquet': im = im.rotate(-19, Image.BICUBIC, expand=True); im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())  # it lies on the floor, not on a block
+    cm = WIDE[it['id']] * im.height / im.width if it['id'] in WIDE else it['h']
+    k = cm * PX / im.height; st = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); a = st.getchannel('A').filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(.5)); st.putalpha(a)
+    st.save(STAGE / f'{f.stem}.webp', quality=88, method=6); sizes[f.stem] = [round(st.width / PX, 1), round(cm, 1)]
+    im = flat
     # bottles keep their real size next to each other: 32 cm = 90% of the picture
     if it['kind'] == 'wine': k = 0.90 * H * it['h'] / 32 / im.height
     else: k = min(0.80 * W / im.width, 0.72 * H / im.height)
@@ -40,3 +49,4 @@ for f in sorted(SRC.glob('*.png')):
     pic.paste(im, (x, base - im.height), im); pic.save(OUT / f'{f.stem}.jpg', quality=88, optimize=True, progressive=True)
 miss = [i for i, it in cat.items() if it['kind'] in ('wine', 'addon') and not it.get('paused') and not (OUT / f'{i}.jpg').exists()]
 print('no real photo:', miss)
+print(json.dumps(sizes))

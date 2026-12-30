@@ -1,6 +1,6 @@
 # Tulip Mix & Match — gift box builder
 
-An internal page for Tulip Winery. A business customer picks a budget per box and a quantity. The page suggests boxes, then the customer adds and removes wines and add-ons in a 3D view at real size. The customer sends the box to the Tulip team for approval.
+An internal page for Tulip Winery. A business customer picks a budget per box and a quantity. The page suggests boxes, then the customer adds and removes wines and add-ons on a stage of real product photos at real relative size. The customer sends the box to the Tulip team for approval.
 
 The customer never sees a price per item. Only the total is shown.
 
@@ -9,14 +9,13 @@ The customer never sees a price per item. Only the total is shown.
 | Part | Where | What it does |
 |---|---|---|
 | Home page | `index.html`, `css/home.css`, `js/ask.js` | Built by `python3 tools/build_home.py`. Do not edit `index.html` by hand. |
-| Builder | `build.html`, `css/app.css`, `js/` | Static page (GitHub Pages). three.js 3D scene. |
+| Builder | `build.html`, `css/app.css`, `js/` | Static page (GitHub Pages). No build step. |
 | Request | `js/contact.js` | Every path ends in a ready WhatsApp or email message to the Tulip team. The page sends nothing itself. |
 | Engine | `js/engine.js` | Fit, rules, packing, cost, suggestions. The same file runs in the browser, the dev server and Apps Script. |
 | Catalog | `data/catalog.json` | Items with sizes in cm. No prices. |
-| Studio | `js/scene.js` | Camera, concrete set and light. It averages up to 144 samples while nothing moves, so shadows and edges look like a photo. |
-| Models | `js/models.js`, `data/labels.json`, `img/lab/` | Every box, bottle and add-on. Labels and box prints are cut from the catalog photos. |
-| Arrangement | `js/layout.js` | Where each item stands next to the box. |
-| Product pictures | `img/shot/` | Rendered in the same studio. |
+| Stage | `js/stage.js`, `img/stage/` | Cut-outs of the real photos stand together on the wall and floor of the catalog photos. `arrange()` sets where each item stands, in cm. |
+| Product pictures | `img/photo/` | Shelf pictures, from the same cut-outs. |
+| Old 3D studio | `js/scene.js`, `js/models.js`, `js/layout.js`, `img/lab/`, `img/shot/` | The page does not load it. Only the dev pages use it. |
 | Prices + email | Google Apps Script (`apps_script/Code.gs`) | Reads prices live from the Google Sheet, returns only totals and yes/no answers, sends the email. |
 
 Prices are never in this repository. Locally they are in `private/` (git-ignored).
@@ -32,8 +31,8 @@ node dev/server.mjs                 # http://localhost:8787 — emails are writt
 
 1. Sheet sizes or new rows changed: run `python3 tools/build_catalog.py`. Add new row names to the maps in that file.
 2. New product photos: put them in `img/raw/`, run `python3 tools/process_images.py`.
-3. New label or box print: add it to `tools/make_labels.py` or `tools/make_flats.py`. Both read crops of the catalog photos (folder argument).
-4. New or changed product: add its model to `js/models.js`. Open `/dev/shots.html` on the dev server and run `await all(['<id>'])` in the console. Then run `python3 tools/make_shots.py`.
+3. New product or new photo: make a cut-out `<id>.png` (`tools/cutout.swift`) and run `python3 tools/make_photos.py <folder>`. It needs the size in the catalog. New or changed box: add its outline to `tools/make_stage_boxes.py` (needs numpy).
+4. Look at every box at once: `/dev/stage.html?set=pkg` and `/dev/stage.html?set=mix` on the dev server (`&w=390&h=388` for a phone).
 5. Engine or email changed: run `tools/build_apps_script.sh` and paste `apps_script/Code.gs` into the Apps Script editor. Then deploy a new version.
 
 Price changes in the sheet need no rebuild. Apps Script reads them (10-minute cache).

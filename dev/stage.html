@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><base href="../"><title>Stage sheet</title><link rel="stylesheet" href="css/app.css">
+<!-- Dev page: many boxes on the stage at once. ?w=&h= size of one stage; ?set=pkg (packages) or ?set=mix (hard cases) -->
+<style>html,body{overflow:visible;height:auto}#g{display:flex;flex-wrap:wrap;gap:6px}.s{position:relative;overflow:hidden}.s>small{position:absolute;z-index:9;top:4px;left:6px;font-size:12px}</style><div id="g" dir="ltr"></div>
+<script type="module">
+import { Stage } from '../js/stage.js';
+const q = new URLSearchParams(location.search), cat = await (await fetch('data/catalog.json')).json(), byId = Object.fromEntries(cat.map((i) => [i.id, i]));
+const mix = [['tulip_double', ''], ['tulip_triple', ''], ['tulip_single', 'white_franc'], ['maia_single', 'mare_pink,hamsa'], ['tulip_triple', 'espero_white,white_franc,maia_oil_750,choc_hazelnut'],
+  ['tulip_double', 'choc_hazelnut,choc_dark_salt,jar_spices,jar_haroset'], ['tulip_triple', 'black_tulip,jar_spices,jar_haroset,jar_spices,jar_haroset,coasters,hamsa'], ['tulip_small', 'white_franc_375,cabernet_375,jar_haroset'],
+  ['tulip_triple', 'pg_colombard,bouquet,spoons,choc_bar'], ['tulip_double', 'grinder,tumbler_plain,tumbler_plain,hamsa'], ['maia_double', 'pg_grenache,pg_roussanne,coasters'], ['tulip_triple', 'syrah_reserve,net_sb,mourvedre,coasters,choc_bar']];
+const list = q.get('set') === 'mix' ? mix : cat.filter((p) => p.kind === 'package' && !p.paused).map((p) => [p.boxId, p.items.join()]);
+for (const [b, l] of list) {
+  const s = document.createElement('div'); s.className = 's'; s.style.cssText = `width:${q.get('w') || 640}px;height:${q.get('h') || 370}px`; s.innerHTML = '<div class="layer"></div><small></small>'; g.append(s); s.lastChild.textContent = b + ': ' + l;
+  s.firstChild.id = 'stageBox'; const seen = {}, st = new Stage(s.firstChild, { byId, onHover() {}, onPick() {} });
+  st.show(b, l ? l.split(',').map((id) => ({ id, key: id + '#' + (seen[id] = (seen[id] || 0) + 1) })) : [], false);
+}
+</script>

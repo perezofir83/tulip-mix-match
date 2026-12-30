@@ -1,5 +1,4 @@
-import { Stage } from './scene.js';
-import { setLabels } from './models.js';
+import { Stage } from './stage.js';
 import { api } from './api.js';
 import { waLink, mailLink } from './contact.js';
 
@@ -18,7 +17,7 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { /* blocked or broken storage: start fresh */ }
 const state = Object.assign({
   step: 'intro', sub: 'edit', budget: 150, qty: 50, boxId: 'tulip_double', items: [], pkgId: null, label: '',
-  tab: 'wines', filter: 'all', visited: ['intro'], contact: {}, tried: false, view: '3d',
+  tab: 'wines', filter: 'all', visited: ['intro'], contact: {}, tried: false, view: 'mine',
 }, saved);
 if (state.step === 'done' || !STEPS.includes(state.step)) state.step = 'intro';
 
@@ -43,7 +42,7 @@ function openLink() {
   const budget = Number(h.get('budget')), qty = Number(h.get('qty')), pkg = byId[h.get('pkg')];
   if (budget) state.budget = clamp(Math.round(budget), 40, 5000);
   if (qty) state.qty = clamp(Math.round(qty), Engine.MIN_QTY, 20000);
-  const open = (o) => Object.assign(state, { step: 'build', sub: 'edit', view: '3d', tried: false, tab: 'wines', filter: 'all', visited: ['intro', 'suggest', 'build'] }, o);
+  const open = (o) => Object.assign(state, { step: 'build', sub: 'edit', view: 'mine', tried: false, tab: 'wines', filter: 'all', visited: ['intro', 'suggest', 'build'] }, o);
   if (pkg && pkg.kind === 'package' && !pkg.paused) {
     open({ pkgId: pkg.id, boxId: pkg.boxId, items: pkg.items.slice() });
     fitBudget = !budget;
@@ -60,15 +59,14 @@ function openLink() {
   return true;
 }
 
-/* ================================================================== product pictures: real photos (tools/make_photos.py). The boxes are renders (dev/shots.html) */
-const src = (id) => `img/${byId[id].kind === 'box' ? 'shot' : 'photo'}/${id}.jpg`;
+/* ================================================================== product pictures: real photos (tools/make_photos.py, tools/make_stage_boxes.py) */
+const src = (id) => `img/photo/${id}.jpg`;
 const pic = (it) => `<img src="${src(it.id)}" alt="" loading="lazy" width="360" height="450">`;
 
 /* ================================================================== boot */
 async function boot() {
   [catalog] = await Promise.all([
     fetch('data/catalog.json').then((r) => r.json()),
-    fetch('data/labels.json').then((r) => r.json()).then(setLabels),
     Promise.race([document.fonts.load('700 40px "Tulip Narrow"', 'טוליפ'), new Promise((r) => setTimeout(r, 1500))]),
   ]);
   byId = Engine.byId(catalog);
@@ -81,19 +79,6 @@ async function boot() {
   $('#loading').classList.add('gone');
 }
 window.addEventListener('hashchange', () => { if (openLink()) go(state.step); });
-
-// The studio starts on first use, so the first page opens fast.
-function getStage() {
-  if (stage !== null) return stage;
-  try {
-    stage = new Stage($('#stage3d'), { byId, onHover: hover, onPick: pick, onLost: lost3d, onTurn: (t) => { $('[data-act="front"]').hidden = !t || state.view !== '3d'; } });
-    window.__mm = { stage, state, byId };
-  } catch (e) { console.error(e); stage = false; }
-  return stage;
-}
-
-// The graphics memory is gone and did not come back: show the catalog photo instead.
-function lost3d() { stage = false; $('#stage3d').innerHTML = ''; renderStage(); }
 
 /* ================================================================== navigation */
 function go(step) {
@@ -124,7 +109,6 @@ function bindChrome() {
   $('#stageTools').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.view) { state.view = b.dataset.view; save(); renderStage(); }
-    if (b.dataset.act === 'front') stage.frame();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePop(); });
 }
@@ -155,11 +139,11 @@ function closePop() { $('#pop').hidden = true; }
 
 const keyed = () => { const seen = {}; return state.items.map((id) => ({ id, key: id + '#' + (seen[id] = (seen[id] || 0) + 1) })); };
 let showing = 0;
-async function show3d(animate) {
-  const st = getStage(); if (!st) return;
+async function showStage(animate) {
+  if (!stage) { stage = new Stage($('#stageBox'), { byId, onHover: hover, onPick: pick }); window.__mm = { stage, state, byId }; }
   const n = ++showing, slow = setTimeout(() => { if (n === showing) $('#busy').hidden = false; }, 250);
-  try { st.resize(); await st.show(byId[state.boxId], keyed(), animate); }
-  catch (e) { console.error(e); if (n === showing) toast('ההדמיה לא נטענה. המארז עצמו נשמר.'); }
+  try { await stage.show(state.boxId, keyed(), animate); }
+  catch (e) { console.error(e); if (n === showing) toast('התמונה לא נטענה. המארז עצמו נשמר.'); }
   clearTimeout(slow); if (n === showing) $('#busy').hidden = true;
 }
 
@@ -178,20 +162,17 @@ function sameAsPackage() {
 function renderStage(animate = false) {
   if (state.step !== 'build') return;
   const pkg = state.pkgId && byId[state.pkgId], same = sameAsPackage();
-  const flat = !getStage(); // no 3D on this device: the catalog photo, or a picture of each chosen product
-  if (flat && pkg && same) state.view = 'photo';
-  if (state.view === 'photo' && (!pkg || (pkg.render && !flat))) state.view = '3d';
+  if (state.view === 'photo' && (!pkg || pkg.render)) state.view = 'mine'; // render = no photo of this box yet
   const ph = state.view === 'photo';
-  $('[data-view="photo"]').hidden = ph || !pkg || pkg.render; // render = no photo of this box yet
+  $('[data-view="photo"]').hidden = ph || !pkg || pkg.render;
   $('[data-view="photo"]').textContent = same ? 'צילום מהקטלוג' : 'צילום המארז המקורי';
-  $('[data-view="3d"]').hidden = !ph || !stage;
-  if (ph) $('[data-act="front"]').hidden = true;
-  $('#stagePhoto').hidden = !ph && !flat; $('#stage3d').hidden = ph || flat;
-  $('#stagePhoto').innerHTML = ph ? `<img src="img/pkg/${pkg.photo}.jpg" alt="${esc(pkg.name)}">` : flat ? `<div class="flat">${[state.boxId, ...state.items].map((id) => `<img src="${src(id)}" alt="${esc(byId[id].name)}">`).join('')}</div>` : '';
-  $('#stageCaption').innerHTML = `<h2>${pkg && same ? esc(pkg.name) : ph ? `${esc(pkg.name)}, המארז המקורי` : 'המארז שלכם'}</h2>${ph ? '' : `<p>${stage ? 'גררו כדי לסובב. לחיצה על מוצר מוציאה אותו.' : 'אלה המוצרים שבחרתם.'}</p>`}`;
-  $('#stage3d').setAttribute('role', 'img');
-  $('#stage3d').setAttribute('aria-label', `${byId[state.boxId].name}: ${countNames(state.items) || 'ריק'}`);
-  if (!ph && !flat) show3d(animate);
+  $('[data-view="mine"]').hidden = !ph;
+  $('#stagePhoto').hidden = !ph; $('#stageBox').hidden = ph;
+  $('#stagePhoto').innerHTML = ph ? `<img src="img/pkg/${pkg.photo}.jpg" alt="${esc(pkg.name)}">` : '';
+  $('#stageCaption').innerHTML = `<h2>${pkg && same ? esc(pkg.name) : ph ? `${esc(pkg.name)}, המארז המקורי` : 'המארז שלכם'}</h2>${ph || !state.items.length ? '' : '<p>לחיצה על מוצר מוציאה אותו.</p>'}`;
+  $('#stageBox').setAttribute('role', 'group');
+  $('#stageBox').setAttribute('aria-label', `${byId[state.boxId].name}: ${countNames(state.items) || 'ריק'}`);
+  if (!ph) showStage(animate);
 }
 
 /* ================================================================== step 1: budget */
@@ -220,7 +201,7 @@ function renderIntro() {
   $('#own').onclick = () => {
     setB(bIn.value); setQ(qIn.value);
     if (!state.visited.includes('suggest')) state.visited.push('suggest');
-    Object.assign(state, { boxId: 'tulip_double', items: [], pkgId: null, tab: 'boxes', filter: 'all', sub: 'edit', tried: false, view: '3d' });
+    Object.assign(state, { boxId: 'tulip_double', items: [], pkgId: null, tab: 'boxes', filter: 'all', sub: 'edit', tried: false, view: 'mine' });
     evalRes = null; go('build');
   };
   size(bIn); size(qIn);
@@ -260,7 +241,7 @@ async function renderSuggest() {
     ${own}</div>`;
   $('#backIntro').onclick = () => go('intro');
   const start = (o) => {
-    Object.assign(state, { tab: 'wines', filter: 'all', sub: 'edit', tried: false, view: '3d' }, o);
+    Object.assign(state, { tab: 'wines', filter: 'all', sub: 'edit', tried: false, view: 'mine' }, o);
     evalRes = null; go('build');
   };
   $('#surprise').onclick = () => { start({ items: [], pkgId: null }); loadIdeas(); };
@@ -449,7 +430,7 @@ function removeAt(idx) {
 function changed(keepIdeas) {
   if (!keepIdeas) ideas = null;
   wantForm = false; evalPending = true;
-  state.view = '3d'; closePop();
+  state.view = 'mine'; closePop();
   save();
   renderCatalog();
   if (state.sub === 'form') state.sub = 'edit';

@@ -551,7 +551,9 @@ function refreshEval() {
           return;
         }
       }
+      const crossed = isOver(r) && !isOver(evalRes);
       evalRes = r; evalPending = false;
+      if (crossed) addToToast(overText(r.budgetPct));
       renderCatalog();
       if (state.sub === 'edit') renderSummary(); else renderMeters();
     } catch (e) {
@@ -626,6 +628,14 @@ function budgetWords(r) {
   return at === 'over' ? ['מעל התקציב', 'over'] : at === 'in' ? ['מתאים לתקציב', 'full'] : ['נשאר מקום בתקציב', 'room'];
 }
 
+// Over the budget is allowed: we warn, and say about how much, never the exact sum (Ofir, 30 Dec 2026).
+// budgetPct is rounded to 5%, so the real price is up to 2.5% away from it.
+function overText(pct) {
+  const at = (p) => state.budget * (p - 100) / 1000;
+  return `המארז חורג מהתקציב ב־${ils(Math.max(1, Math.floor(at(pct - 2.5))) * 10)} עד ${ils(Math.ceil(at(pct + 2.5)) * 10)}. אפשר להמשיך כך.`;
+}
+const isOver = (r) => !!r && budgetWords(r)[1] === 'over';
+
 let typed = '';
 function renderMeters() {
   const el = $('#meters'); if (!el) return;
@@ -637,7 +647,7 @@ function renderMeters() {
       ${editingBudget ? `<span class="bedit"><label for="budgetEdit">₪ + מע"מ</label><input id="budgetEdit" type="number" inputmode="numeric" min="40" value="${esc(editingBudget && typed || state.budget)}"><button class="link" id="budgetOk">עדכון</button></span>`
       : `<span><b>${net(state.budget)}</b> למארז <button class="link" id="budgetEditBtn">לשנות</button></span>`}
       <span class="words">${words}</span></div>
-    <div class="bar ${evalPending ? 'pending' : ''}"><i style="width:${Math.min(100, pct)}%"></i></div></div>`;
+    <div class="bar ${evalPending ? 'pending' : ''}"><i style="width:${Math.min(100, pct)}%"></i></div>${isOver(evalRes) && !evalPending ? `<p class="over-note" role="status">${overText(pct)}</p>` : ''}</div>`;
   const be = $('#budgetEdit');
   if (be) { if (inField) be.focus({ preventScroll: true }); be.oninput = () => { typed = be.value; }; be.onkeydown = (e) => { if (e.key === 'Enter') setBudget(be.value); }; }
 }
@@ -686,10 +696,10 @@ async function getPrice() {
 
 function renderPrice() {
   const el = $('#priceBlock'); if (!el) return;
-  const q = quoteRes, blocked = !!q && !q.error && q.ok === false, over = q && q.ok && q.withinBudget === false ? Math.ceil(q.unit - state.budget) : 0;
+  const q = quoteRes, blocked = !!q && !q.error && q.ok === false, over = q && q.ok && q.withinBudget === false;
   document.querySelectorAll('.send button').forEach((b) => { b.disabled = blocked; });
   el.innerHTML = !q ? '<div>מחשבים מחיר…</div>' : q.error ? `<div class="problems">${esc(q.error)} <button type="button" class="link" id="retryPrice">לנסות שוב</button></div>` : q.ok === false ? `<div class="problems">${esc(q.problems.join(' '))}</div>` : `<div><span>${q.qty.toLocaleString('he-IL')} מארזים, ${net(q.unit)} למארז</span></div>
-      ${over ? `<div class="note">המארז עולה ${ils(over)} יותר מהתקציב שכתבתם. אפשר לשלוח כך, או לחזור לעריכה.</div>` : ''}
+      ${over ? `<div class="note">${overText(Math.round(20 * q.unit / state.budget) * 5)}</div>` : ''}
       <div class="total"><span>סה"כ + מע"מ</span><b>${ils(q.total)}</b></div>
       <div><span>כולל מע"מ</span><b>${ils(q.totalVat)}</b></div>${state.items.some((id) => byId[id].tempPrice) ? '<p class="fine">המחיר עוד לא סופי: מחירון פסח בעדכון.</p>' : ''}`;
   if ($('#retryPrice')) $('#retryPrice').onclick = getPrice;
@@ -747,8 +757,17 @@ function toast(msg, undo) {
   t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button>ביטול</button>' : ''}`;
   t.hidden = false;
   if (undo) t.querySelector('button').onclick = () => { t.hidden = true; undo(); };
+  toastTime();
+}
+function toastTime() {
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.hidden = true), 5000);
+  toastTimer = setTimeout(() => ($('#toast').hidden = true), 5000);
+}
+// The price answer comes a moment after the change, so the warning joins the message that is on the screen.
+function addToToast(msg) {
+  const t = $('#toast'), s = t.querySelector('span');
+  if (t.hidden || !s) return;
+  s.textContent += ' ' + msg; toastTime();
 }
 
 boot().catch((e) => {

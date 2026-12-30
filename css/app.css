@@ -159,6 +159,7 @@ main[data-step="build"] .page, main:not([data-step="build"]) > :not(.page) { dis
 .bar.pending i { opacity: .5; }
 .meter.over .bar i { background: var(--alert); }
 .meter.over .words { color: var(--alert); }
+.over-note { margin: 9px 0 0; font-size: 15px; line-height: 1.35; }
 .words { font-weight: 700; }
 .bedit { display: inline-flex; align-items: baseline; gap: 6px; }
 .bedit input { width: 5ch; border: 0; border-bottom: 2px solid var(--ink); background: none; font-weight: 700; border-radius: 0; }

@@ -304,7 +304,7 @@ function renderCatalog() {
   const focus = el.contains(document.activeElement) ? document.activeElement.dataset : null;
   const fsel = focus && ['id', 'tab', 'filter', 'box', 'series'].filter((k) => focus[k]).map((k) => `[data-${k}="${focus[k]}"]`)[0];
   el.innerHTML = `<div class="tray-head">
-      <div class="tabs">${[['wines', 'יינות'], ['addons', 'מוצרים נלווים'], ['boxes', 'קופסאות']].map(([k, t]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>
+      <div class="tabs">${[['boxes', 'קופסאות'], ['wines', 'יינות'], ['addons', 'מוצרים נלווים']].map(([k, t]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-pressed="${tab === k}">${t}</button>`).join('')}</div>
       ${tab === 'wines' ? `<div class="filters">${Object.entries(FILTERS).map(([k, [t]]) => `<button data-filter="${k}" class="${state.filter === k ? 'on' : ''}" aria-pressed="${state.filter === k}">${t}</button>`).join('')}</div>` : ''}
     </div>
     <div class="shelf">${tab === 'boxes' ? boxTiles() : itemTiles()}</div>`;
